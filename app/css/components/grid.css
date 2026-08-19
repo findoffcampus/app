@@ -1,0 +1,462 @@
+/* ============================================================================
+   Marketplace grid — the movie grid.
+
+   Two columns, ~6 items a screen, scroll for more. One tile in each group is
+   visibly the biggest, and the biggest tile is the one playing. Size and
+   playback go together — that pairing is what makes it read like a wall of
+   movie posters rather than a uniform sheet of thumbnails.
+
+   Hero positions are FIXED BY POSITION, not reassigned as you scroll. A hero
+   that travelled would resize tiles mid-scroll, which is exactly the layout
+   shift we are trying to avoid.
+
+   Flat and 2D. A tile is lifted by a hairline, never a shadow.
+   ============================================================================ */
+
+.grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+
+  padding: var(--s-3);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--s-3);
+
+  /* Masonry by row span.
+     A fine 8px row unit gives enough resolution to pick real height variety,
+     and `dense` lets a short card slot into the gap beside a tall one so the
+     columns interlock instead of forming rigid rows.
+
+     Row gap is 0 on purpose: the visual gap comes from each card's bottom
+     margin, which sits INSIDE its grid area. Using row-gap instead would
+     multiply the gap by the span count and blow the rhythm apart. */
+  grid-auto-rows: 8px;
+  row-gap: 0;
+  grid-auto-flow: row dense;
+  align-content: start;
+}
+
+.grid::-webkit-scrollbar { display: none; }
+
+/* The marketplace column: a fixed filter bar above a scrolling grid. */
+.market {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------------------------------------------------------------- search -- */
+
+.searchbar {
+  flex: 0 0 auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: var(--s-3) var(--s-3) 0;
+  padding: 0 var(--s-3);
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--c-raised);
+  border: var(--border-hairline);
+}
+
+.searchbar:focus-within { border-color: var(--c-line-strong); }
+
+.searchbar-icon { width: 17px; height: 17px; color: var(--c-text-faint); flex-shrink: 0; }
+
+.searchbar input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  background: none;
+  border: none;
+  color: var(--c-text);
+  font-size: var(--t-subhead);
+}
+
+.searchbar input::placeholder { color: var(--c-text-faint); }
+.searchbar input::-webkit-search-cancel-button { display: none; }
+
+.searchbar-clear[hidden] { display: none; }
+
+.searchbar-clear {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  background: var(--c-line);
+  color: var(--c-text-muted);
+}
+
+.search-status {
+  flex: 0 0 auto;
+  padding: var(--s-2) var(--s-3) 0;
+  font-size: var(--t-caption);
+  color: var(--c-text-faint);
+}
+
+/* ------------------------------------------------------------- filters -- */
+
+.grid-chips {
+  flex: 0 0 auto;
+  display: flex;
+  gap: var(--s-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: var(--s-3) var(--s-3) var(--s-2);
+  background: var(--c-ground);
+  border-bottom: var(--border-faint);
+}
+
+.grid-chips::-webkit-scrollbar { display: none; }
+
+.chip {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 var(--s-3);
+  min-height: 0;
+  border-radius: var(--r-pill);
+  border: var(--border-hairline);
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: var(--t-footnote);
+  font-weight: var(--fw-semibold);
+  display: inline-flex;
+  align-items: center;
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--c-gold);
+  border-color: var(--c-gold);
+  color: var(--c-text-on-gold);
+  font-weight: var(--fw-bold);
+}
+
+.chip:active { opacity: 0.65; }
+
+/* ---------------------------------------------------------------- tile -- */
+
+.gtile {
+  position: relative;
+  height: auto;
+  min-height: 0;
+  /* Margin lives inside the grid area, so it draws the row gap without
+     inflating the span arithmetic. */
+  margin-bottom: var(--s-3);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--c-raised);
+  border: var(--border-hairline);
+
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+/* ---------------------------------------------------------- card sizes --
+   Four deliberate heights against a ~197px column. Assigned by position in
+   grid.js, never reassigned on scroll, so the composition is stable and reads
+   as intentional rather than random.
+
+     short   ~196px   roughly square
+     medium  ~236px
+     tall    ~292px
+     featured ~356px  the one that plays
+*/
+
+.gtile.s-short    { grid-row: span 26; }
+.gtile.s-medium   { grid-row: span 31; }
+.gtile.s-tall     { grid-row: span 38; }
+.gtile.s-featured { grid-row: span 46; }
+
+/* Featured earns a touch more presence without shouting. */
+.gtile.s-featured .gtile-price { font-size: var(--t-callout); }
+.gtile.s-featured .gtile-name  { font-size: var(--t-footnote); }
+
+.gtile-poster,
+.gtile-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;   /* rooms read better weighted above centre */
+  display: block;
+}
+
+.gtile-video {
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+  pointer-events: none;
+}
+
+.gtile.is-live .gtile-video,
+.gtile.is-held .gtile-video { opacity: 1; }
+
+.gtile.is-live { border-color: var(--c-gold-edge); }
+.gtile.is-held { border-color: var(--c-gold); }
+
+.gtile.is-loading .gtile-poster { opacity: 0; }
+
+@media (hover: hover) {
+  .gtile { transition: border-color var(--dur-fast) var(--ease-out); }
+  .gtile:hover { border-color: var(--c-line-strong); }
+  .gtile:hover .gtile-poster { transform: scale(1.02); }
+  .gtile-poster { transition: transform var(--dur-slow) var(--ease-out); }
+}
+
+/* --- scrim --- */
+
+.gtile::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 46%;
+  background: linear-gradient(to top,
+    rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.38) 46%, transparent 100%);
+  pointer-events: none;
+}
+
+/* --- content --- */
+
+.gtile-body {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  padding: var(--s-3);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: none;
+}
+
+/* Line 1: what it is. */
+.gtile-title {
+  font-size: var(--t-footnote);
+  font-weight: var(--fw-semibold);
+  color: var(--c-text);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gtile.s-featured .gtile-title { font-size: var(--t-callout); }
+
+/* Line 2: who is selling it, and how much interest it has. One muted row so
+   the card carries four facts without reading as four things. */
+.gtile-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-width: 0;
+  font-size: var(--t-caption-2);
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.gtile-avatar {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--r-pill);
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--c-text);
+  font-size: 9px;
+  font-weight: var(--fw-bold);
+  line-height: 1;
+}
+
+.gtile-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gtile-seal {
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: var(--r-pill);
+  display: grid;
+  place-items: center;
+  background: var(--c-gold);
+  color: var(--c-text-on-gold);
+  font-size: 7px;
+  font-weight: var(--fw-bold);
+  line-height: 1;
+}
+
+.gtile-views {
+  flex-shrink: 0;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gtile-views svg { width: 11px; height: 11px; opacity: 0.8; }
+
+/* --- one status pill, top left ------------------------------------------
+   Exactly one, ever. Priority: SOLD OUT > BUMPED > NEW. Stacking a "bumped"
+   and a "new" pill on the same card made it look busy and said nothing extra —
+   a bumped listing is almost always new anyway. Listings are cleared every
+   week or two, so NEW means recently posted, not "unused item". */
+
+.gtile-status {
+  position: absolute;
+  top: var(--s-2);
+  left: var(--s-2);
+  z-index: 3;
+  font-size: var(--t-caption-2);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+  padding: 5px var(--s-2);
+  border-radius: var(--r-pill);
+  pointer-events: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.gtile-status:empty { display: none; }
+
+.gtile-status[data-s="new"] {
+  color: var(--c-text);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.gtile-status[data-s="bumped"] {
+  color: var(--c-text-on-gold);
+  background: var(--c-gold);
+}
+
+.gtile-status[data-s="sold"] {
+  color: var(--c-text);
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+/* --- price pill, top right ----------------------------------------------
+   Price is the single most important fact for a buyer, so it gets the other
+   corner. This replaced the mute control: nobody buying a mattress needs
+   audio, and the corner is worth more than the feature. */
+
+.gtile-price {
+  position: absolute;
+  top: var(--s-2);
+  right: var(--s-2);
+  z-index: 3;
+  font-family: var(--font-num);
+  font-size: var(--t-caption);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  padding: 5px var(--s-2);
+  border-radius: var(--r-pill);
+  color: var(--c-text);
+  background: rgba(0, 0, 0, 0.66);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+
+.gtile.s-featured .gtile-price,
+.gtile.s-tall .gtile-price { font-size: var(--t-footnote); }
+
+/* --- sold --- */
+
+.gtile.is-sold .gtile-poster,
+.gtile.is-sold .gtile-video { filter: grayscale(1) brightness(0.5); }
+
+/* --- saved heart --- */
+
+.gtile-heart {
+  position: absolute;
+  right: var(--s-2);
+  bottom: var(--s-2);
+  z-index: 3;
+  width: 22px;
+  height: 22px;
+  display: none;
+  place-items: center;
+  color: var(--c-danger);
+  pointer-events: none;
+}
+
+.gtile.is-saved .gtile-heart { display: grid; }
+.gtile-heart svg { width: 16px; height: 16px; }
+
+/* --------------------------------------------------------------- rails -- */
+
+.grid-end {
+  grid-column: 1 / -1;
+  align-self: start;
+  padding: var(--s-8) var(--s-4) var(--s-12);
+  text-align: center;
+  color: var(--c-text-muted);
+  font-size: var(--t-footnote);
+}
+
+/* A pinned pill keeps its place at the front of the rail. The dot is the only
+   marker it needs — a label would cost more room than theinformation is worth. */
+.chip.is-pinned::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--c-gold);
+  margin-right: var(--s-2);
+  flex-shrink: 0;
+}
+
+.chip.is-pinned[aria-pressed="true"]::before { background: var(--c-text-on-gold); }
+
+/* --- animated preview -----------------------------------------------------
+   A sprite sheet: N frames tiled into one image, stepped through like a
+   flipbook. Costs no video decoder, so every tile can move at once — measured
+   at 32 KB for ten frames, which makes six animated tiles (194 KB) cheaper
+   than six static host thumbnails (210 KB).
+
+   The frame count and the animation are set inline per tile, because they vary
+   per listing and CSS custom properties inside steps() are not reliable. */
+
+.gtile-sprite {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+  pointer-events: none;
+}
+
+.gtile.is-animating .gtile-sprite { opacity: 1; }
+
+/* While a real clip is playing, the flipbook would fight it. */
+.gtile.is-live .gtile-sprite,
+.gtile.is-held .gtile-sprite { opacity: 0; }
+
+/* Each step shifts exactly one frame width, because background-size is
+   frames x 100% of the tile. */
+@keyframes gtile-flip {
+  from { background-position-x: 0; }
+  to   { background-position-x: -100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gtile-sprite { animation: none !important; opacity: 0 !important; }
+}

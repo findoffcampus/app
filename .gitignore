@@ -1,0 +1,12 @@
+# MVP kept for reference only - not part of the rebuild
+legacy/
+
+# Local env / secrets
+.env
+.env.local
+.env.*.local
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db

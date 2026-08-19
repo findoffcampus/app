@@ -1,0 +1,232 @@
+/* ============================================================================
+   Services panel container — the box the second app slides into.
+   Layout and gesture only; the app's own chrome lives in services.css.
+   Flat and 2D: the panel is a surface step above the feed with a hairline
+   edge, not a floating card with a shadow.
+   ============================================================================ */
+
+.panel {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-panel);
+
+  background: var(--c-ground);
+  border-left: var(--border-hairline);
+
+  display: grid;
+  grid-template-rows: auto 1fr;
+
+  transform: translate3d(100%, 0, 0);
+  will-change: transform;
+
+  /* Off by default for the whole subtree, so nothing behind is tabbable. */
+  visibility: hidden;
+}
+
+.panel.is-open {
+  transform: translate3d(0, 0, 0);
+  visibility: visible;
+}
+
+/* Only animate when the finger is not driving it — during a drag the transform
+   is set directly each frame and a transition would fight it. */
+.panel.is-animating {
+  /* Closing: hold visibility until the slide-out has finished, otherwise the
+     panel disappears on frame one and the animation is never seen. */
+  transition: transform var(--dur-base) var(--ease-out),
+              visibility 0s linear var(--dur-base);
+}
+
+.panel.is-animating.is-open {
+  /* Opening: become visible immediately so the slide-in is visible. */
+  transition: transform var(--dur-base) var(--ease-out),
+              visibility 0s;
+}
+
+.panel.is-dragging { visibility: visible; }
+
+/* --- shared form + result primitives (used by services views) --- */
+
+.field { display: flex; flex-direction: column; gap: var(--s-2); }
+.field + .field { margin-top: var(--s-3); }
+
+.field label {
+  font-size: var(--t-caption);
+  font-weight: var(--fw-semibold);
+  color: var(--c-text-muted);
+}
+
+.input,
+.select {
+  height: var(--tap-min);
+  padding: 0 var(--s-3);
+  background: var(--c-raised);
+  border: var(--border-hairline);
+  border-radius: var(--r-md);
+  color: var(--c-text);
+  font-size: var(--t-callout);
+  width: 100%;
+}
+
+.input::placeholder { color: var(--c-text-faint); }
+.input:focus-visible,
+.select:focus-visible { border-color: var(--c-line-strong); }
+
+.grade-row {
+  display: grid;
+  grid-template-columns: 1fr 96px;
+  gap: var(--s-2);
+  align-items: center;
+}
+.grade-row + .grade-row { margin-top: var(--s-2); }
+
+.btn-row { display: flex; gap: var(--s-2); }
+
+.btn {
+  flex: 1;
+  height: var(--tap-min);
+  border-radius: var(--r-md);
+  font-size: var(--t-callout);
+  font-weight: var(--fw-semibold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--border-hairline);
+  background: var(--c-raised);
+  color: var(--c-text);
+}
+
+.btn:active { opacity: 0.6; }
+
+.btn-primary {
+  background: var(--c-gold);
+  border-color: var(--c-gold);
+  color: var(--c-text-on-gold);
+  font-weight: var(--fw-bold);
+}
+
+.btn-ghost { background: transparent; color: var(--c-text-muted); }
+
+.result {
+  padding: var(--s-4);
+  border: var(--border-hairline);
+  border-radius: var(--r-md);
+  background: var(--c-raised);
+}
+
+.result-value {
+  font-family: var(--font-num);
+  font-size: var(--t-large-title);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-title);
+  line-height: 1;
+  color: var(--c-gold);
+}
+
+.result-label {
+  margin-top: var(--s-2);
+  font-size: var(--t-subhead);
+  font-weight: var(--fw-semibold);
+}
+
+.result-break {
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: var(--border-faint);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.result-break div {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--t-footnote);
+  color: var(--c-text-muted);
+}
+
+.result-break span:last-child { color: var(--c-text); }
+
+.note {
+  font-size: var(--t-caption);
+  line-height: 1.45;
+  color: var(--c-text-muted);
+  border-left: 2px solid var(--c-line-strong);
+  padding-left: var(--s-3);
+}
+
+.note-warn { border-left-color: var(--c-warning); color: var(--c-warning); }
+
+/* ============================================================================
+   Edge tab — how the services app is reached on small screens.
+
+   Replaces swipe-left, which fought tap-to-open on a card: the same horizontal
+   finger movement had to mean two different things. A visible control that
+   never competes with another interaction beats a gesture users must be taught.
+
+   Right edge over the marketplace; left edge once the services app is showing.
+   ============================================================================ */
+
+.edge-tab {
+  position: absolute;
+  top: 50%;
+  z-index: var(--z-panel);
+  transform: translateY(-50%);
+
+  width: 26px;
+  min-width: 0;
+  padding: var(--s-3) 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+
+  background: var(--c-surface);
+  border: var(--border-hairline);
+  color: var(--c-text);
+
+  transition: transform var(--dur-base) var(--ease-out),
+              opacity var(--dur-fast) var(--ease-out);
+}
+
+.edge-tab:active { opacity: 0.7; }
+
+/* Closed: clings to the right edge, rounded on the inboard side only. */
+.edge-tab {
+  right: 0;
+  left: auto;
+  border-right: none;
+  border-radius: var(--r-md) 0 0 var(--r-md);
+}
+
+/* Open: the same tab, now on the left, pointing back. */
+.edge-tab.is-open {
+  right: auto;
+  left: 0;
+  border-right: var(--border-hairline);
+  border-left: none;
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+}
+
+.edge-tab-label {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-size: var(--t-caption-2);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-gold);
+}
+
+.edge-tab svg {
+  width: 13px;
+  height: 13px;
+  color: var(--c-text-muted);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.edge-tab.is-open svg { transform: rotate(180deg); }
+
+/* Docked side by side, there is nothing to slide to. */
+.edge-tab.is-docked { display: none; }
