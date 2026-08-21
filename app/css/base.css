@@ -9,6 +9,19 @@
 
 /* ---------------------------------------------------------------- reset -- */
 
+/* `hidden` must actually hide.
+
+   The browser default is [hidden] { display: none }, but any explicit display
+   in our own CSS outranks it — and nearly every component here sets one. The
+   swap form stayed on screen while the swap was still locked for exactly that
+   reason: `.sv-card` is display:flex, so the attribute did nothing at all.
+
+   Components used to each carry their own `.thing[hidden]` rule, which works
+   right up until somebody adds a component and forgets. One rule instead, and
+   `!important` is correct here because hiding is the entire meaning of the
+   attribute. */
+[hidden] { display: none !important; }
+
 *,
 *::before,
 *::after { box-sizing: border-box; }
@@ -105,10 +118,18 @@ a[role="button"],
   position: relative;
   width: 100%;
   height: 100dvh;
-  display: grid;
-  grid-template-rows: auto 1fr;
   background: var(--c-ground);
   overflow: hidden;
+
+  /* Flex, not grid.
+     With `grid-template-rows: auto 1fr` the window bar took the auto row and
+     the frame took 1fr — but the window bar is `display: none` below 768px, so
+     it left the grid entirely and the FRAME inherited the auto row. The shell
+     then sized to its content instead of the viewport, which only showed once
+     there were too few listings to fill the screen.
+     Flex does not care whether a child is hidden. */
+  display: flex;
+  flex-direction: column;
 }
 
 /* --- header --- */

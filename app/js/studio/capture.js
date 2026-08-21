@@ -13,6 +13,8 @@
  */
 
 export const MAX_SECONDS = 20;
+export const MIN_SECONDS = 2;          // below this there is nothing to encode
+export const MIN_BYTES = 20 * 1024;    // a header with no frames is ~this small
 
 const TARGET_BITRATE = 1_200_000;      // ~3 MB for a full 20s clip
 
@@ -80,11 +82,23 @@ export function record(stream, onTick) {
     recorder.addEventListener('stop', () => {
       cancelAnimationFrame(raf);
       clearTimeout(hardStop);
-      resolve({
-        blob: new Blob(chunks, { type: mime || 'video/webm' }),
-        mime: mime || 'video/webm',
-        ms: Date.now() - startedAt,
-      });
+
+      const blob = new Blob(chunks, { type: mime || 'video/webm' });
+      const ms = Date.now() - startedAt;
+
+      // Catch an empty or header-only recording HERE. Letting one through means
+      // an upload that Bunny silently marks as failed, and a listing row
+      // pointing at a video that does not exist — which is exactly what
+      // happened before this check existed.
+      if (blob.size < MIN_BYTES || ms < MIN_SECONDS * 1000) {
+        reject(Object.assign(
+          new Error(`Recording too short — hold for at least ${MIN_SECONDS} seconds.`),
+          { code: 'too-short', bytes: blob.size, ms },
+        ));
+        return;
+      }
+
+      resolve({ blob, mime: mime || 'video/webm', ms });
     });
     recorder.addEventListener('error', reject);
   });

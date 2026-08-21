@@ -84,7 +84,7 @@
   background: var(--c-raised);
   flex: 0 1 auto;
   min-height: 160px;
-  max-height: 46dvh;
+  max-height: 40dvh;
 }
 
 .lb-poster,
@@ -102,6 +102,12 @@
 
 /* --- body --- */
 
+/* The scrollbar is hidden, which was fine when the body held four fixed rows
+   and never scrolled. Now that it carries the seller's full table, content
+   below the fold had no indication it existed at all — the table simply
+   appeared to stop, mid-listing, which is worse than an ugly scrollbar.
+   A soft fade at the bottom edge says "there is more" without adding chrome,
+   and `mask-image` costs nothing because it is composited. */
 .lb-body {
   flex: 1 1 auto;
   padding: var(--s-4);
@@ -112,6 +118,17 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
+
+  --fade: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: var(--fade);
+          mask-image: var(--fade);
+}
+
+/* Once the reader is at the end there is nothing left to hint at, and the fade
+   would just be dimming the last row of the table for no reason. */
+.lb-body.is-ended {
+  -webkit-mask-image: none;
+          mask-image: none;
 }
 
 .lb-body::-webkit-scrollbar { display: none; }
@@ -223,14 +240,29 @@
   color: var(--c-text-faint);
 }
 
+/* Values wrap. They used to be clipped to one line with an ellipsis, which was
+   fine for "Fairly used" and useless for a seller's own row like
+   "slightly dusty but runs perfectly" — the half that carried the meaning was
+   always the half that got cut. A spec table exists to be read. */
 .lb-specs dd {
   margin: 0;
   font-size: var(--t-footnote);
   font-weight: var(--fw-semibold);
   color: var(--c-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+/* The seller's own sentence, above the table it was turned into.
+   Set apart by a gold hairline rather than a quote mark or an italic: it is the
+   one piece of the listing written by a person, and the accent is how this
+   product marks something as carrying weight. */
+.lb-desc {
+  margin: 0;
+  padding-left: var(--s-3);
+  border-left: 2px solid var(--c-gold);
+  font-size: var(--t-subhead);
+  line-height: var(--lh-body);
+  color: var(--c-text-muted);
 }
 
 /* --- actions --- */

@@ -50,6 +50,39 @@
   --c-warning:       #E0A93B;
   --c-warning-wash:  rgba(224, 169, 59, 0.10);
 
+  /* Categorical tints — for telling things APART, never for good and bad.
+     ------------------------------------------------------------------------
+     Gold and the three semantic colours between them can say "valuable",
+     "worked", "broke" and "careful", and nothing else. That left every list on
+     the services side — four poll options, two kinds of challenge, a row of
+     tools — rendered in one colour, which made them read as one undifferentiated
+     thing.
+
+     These six are the answer, and the rules for them are narrow:
+
+       * they identify, they do not rank. A poll option is teal because it is
+         the third option, not because third is bad.
+       * they stay OFF the semantic colours' territory. Whether something
+         succeeded is still said in green and only in green.
+       * they are muted on purpose. Chroma is kept close to the gold's so a
+         list of six does not turn the private-members-club palette into a
+         children's chart. Every one of them clears 7:1 on the ground.
+
+     Used for: poll option bars, challenge kinds, tool tiles. */
+  --c-tint-1:        #7FA8D9;   /* blue    */
+  --c-tint-2:        #A493D6;   /* violet  */
+  --c-tint-3:        #6FBFB4;   /* teal    */
+  --c-tint-4:        #E0917C;   /* coral   */
+  --c-tint-5:        #D690B0;   /* pink    */
+  --c-tint-6:        #C3B57E;   /* olive   */
+
+  --c-tint-1-wash:   rgba(127, 168, 217, 0.14);
+  --c-tint-2-wash:   rgba(164, 147, 214, 0.14);
+  --c-tint-3-wash:   rgba(111, 191, 180, 0.14);
+  --c-tint-4-wash:   rgba(224, 145, 124, 0.14);
+  --c-tint-5-wash:   rgba(214, 144, 176, 0.14);
+  --c-tint-6-wash:   rgba(195, 181, 126, 0.14);
+
   /* Scrims — for text over video, and for modal backdrops. */
   --c-scrim:         rgba(0, 0, 0, 0.68);
   --c-scrim-heavy:   rgba(0, 0, 0, 0.86);

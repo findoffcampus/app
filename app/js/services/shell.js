@@ -42,6 +42,7 @@ export function mountServicesShell(host, _scroller) {
   tab.setAttribute('aria-controls', 'services');
   tab.setAttribute('aria-expanded', 'false');
   tab.setAttribute('aria-label', 'Open student tools');
+
   tab.innerHTML = `
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -50,9 +51,92 @@ export function mountServicesShell(host, _scroller) {
     <span class="edge-tab-label">Tools</span>`;
   host.appendChild(tab);
 
-  tab.addEventListener('click', () => setOpen(!open));
+  /* The word on the handle changes with the direction it will take you. */
+  const label = tab.querySelector('.edge-tab-label');
 
   let open = false;
+
+  /* --- drag and double-click handle logic --- */
+  let startX = 0;
+  let currentX = 0;
+  let isDragging = false;
+  let panelWidth = 0;
+  let dragStartedAt = 0;
+
+  // 1. Grab the handle
+  tab.addEventListener('pointerdown', (e) => {
+    if (docked) return;
+    isDragging = true;
+    startX = e.clientX;
+    currentX = e.clientX;              // so a tap has a delta of 0, not a stale one
+    panelWidth = panel.offsetWidth;
+    dragStartedAt = Date.now();
+
+    panel.classList.add('is-dragging');
+    panel.classList.remove('is-animating');
+    tab.classList.add('is-grabbed');    // full opacity while held
+    tab.setPointerCapture(e.pointerId); // Lock the pointer to the tab
+
+    /* A touch drag used to die here. The browser treats an un-prevented touch
+       on an element with default `touch-action` as the start of a scroll,
+       takes the pointer away, and fires pointercancel — so on a phone only the
+       tap survived and the drag never did. `touch-action: none` in the CSS and
+       this call together keep the gesture ours. */
+    e.preventDefault();
+  }, { passive: false });
+
+  // 2. Drag the handle
+  tab.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    currentX = e.clientX;
+    let deltaX = currentX - startX;
+    
+    // Calculate the movement percentage (0% is open, 100% is hidden)
+    let translatePx = open ? Math.max(0, deltaX) : Math.max(-panelWidth, Math.min(0, deltaX));
+    let percent = open ? (translatePx / panelWidth) * 100 : 100 + (translatePx / panelWidth) * 100;
+    
+    panel.style.transform = `translate3d(${percent}%, 0, 0)`;
+  });
+
+  // 3. Let go of the handle
+  function endDrag(e) {
+    if (!isDragging) return;
+    isDragging = false;
+    if (e.pointerId != null && tab.hasPointerCapture?.(e.pointerId)) {
+      tab.releasePointerCapture(e.pointerId);
+    }
+
+    panel.classList.remove('is-dragging');
+    tab.classList.remove('is-grabbed');
+    panel.style.transform = ''; // Clear inline style so CSS takes over
+    
+    let deltaX = currentX - startX;
+    let isTap = Math.abs(deltaX) < 5 && (Date.now() - dragStartedAt < 300);
+
+    // If it was just a quick tap without movement, toggle it
+    if (isTap) {
+      setOpen(!open);
+    } else {
+      // Snap logic: did they drag it more than 50% of the way?
+      if (open && deltaX > panelWidth * 0.5) {
+        setOpen(false); // Snapped closed
+      } else if (!open && deltaX < -panelWidth * 0.5) {
+        setOpen(true);  // Snapped open
+      } else {
+        setOpen(open);  // Didn't cross threshold, revert to current state
+      }
+    }
+  }
+
+  tab.addEventListener('pointerup', endDrag);
+  tab.addEventListener('pointercancel', endDrag);
+
+  // 4. Double-click fallback for laptop users
+  tab.addEventListener('dblclick', (e) => {
+    if (docked) return;
+    e.preventDefault(); 
+    setOpen(!open);
+  });
 
   /* --- the app itself --- */
 
@@ -93,6 +177,13 @@ export function mountServicesShell(host, _scroller) {
     tab.classList.toggle('is-open', open);
     tab.setAttribute('aria-expanded', String(open));
     tab.setAttribute('aria-label', open ? 'Back to marketplace' : 'Open student tools');
+
+    /* The handle is a door, and the sign on a door names the room it leads to.
+       Leaving it reading "Tools" while the tools are already open told the user
+       where they were, which they could see, instead of where it would take
+       them, which they could not. */
+    if (label) label.textContent = open ? 'Feed' : 'Tools';
+
     toolsBtn?.setAttribute('aria-expanded', String(open));
   }
 

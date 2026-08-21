@@ -23,6 +23,15 @@ which bugs are not worth rediscovering.
 
 ---
 
+## Now — finish the listing flow
+
+- [x] Migration `0006` — description, specs jsonb, AI rate limit table
+- [x] Edge Function `extract-specs` — Gemini Flash, schema-constrained output
+- [x] Studio: one-line describe step, editable spec table, skip-if-slow
+- [x] Apply `0006`, deploy `extract-specs`, set `GEMINI_API_KEY`
+- [ ] Render the spec table in the lightbox
+- [ ] Feed specs into the search index
+
 ## Now — credits and identity
 
 - [x] **Migration `0002` — unified credits** (written, not yet applied)
@@ -44,10 +53,11 @@ which bugs are not worth rediscovering.
 The single biggest piece. Everything about video quality and cost is decided here.
 
 - [x] Record in-app: `audio: false`, hard 20s cap, ~720p, capped bitrate (`studio/capture.js`)
-- [x] Scrub-to-pick thumbnail + focus slider (the crop, in one control)
+- [x] Cover picker: sharpness-scored candidate frames, tap to choose
+- [x] Card size chosen BEFORE recording, with a framing guide in the viewfinder
 - [x] Choose card size — real proportions, real frame, real credit cost
 - [x] Suggest a size from the video's aspect ratio (`suggestCardSize`)
-- [x] Crop via focus slider — card shape does the rest
+- [x] Crop replaced by framing guide while filming
 - [x] Generate poster on-device — measured 7.2–10.8 KB vs Bunny's 35 KB (`studio/frames.js`)
 - [x] Sprite-sheet preview — 32.4 KB for 10 frames. All 6 tiles animated = 194.5 KB,
       LESS than 6 Bunny stills (210 KB). Motion in the grid is back on.
@@ -96,4 +106,5 @@ The single biggest piece. Everything about video quality and cost is decided her
 | 1 | Charge per lead delivered instead of per upload? | Owner proposed; fraud + zero-balance need solving |
 | 2 | Lead cap per listing before auto-retire | Agreed in principle, number undecided |
 | 3 | Relist price | Cheaper than new; exact fraction undecided |
-| 4 | Daily grant size and per-size costs | Proposed 24 / 4-6-8-12; needs confirming |
+| 4 | Daily grant size and per-size costs | Live at 24 / 4-6-8-12 |
+| 5 | Listing taxonomy | Solved: one line of plain English -> AI spec table (Gemini Flash) |

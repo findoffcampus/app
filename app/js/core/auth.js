@@ -63,9 +63,11 @@ export async function leave() {
  * `auth.users` would be sturdier — worth moving to later, since a client that
  * dies between sign-in and this call leaves a session with no profile.
  */
+const PROFILE_COLUMNS = 'id,display_name,role,verified,whatsapp,referral_code';
+
 async function ensureProfile(user) {
   const existing = await select('profiles', {
-    select: 'id,display_name,role,verified,whatsapp',
+    select: PROFILE_COLUMNS,
     filters: [`id=eq.${user.id}`],
     limit: 1,
   });
@@ -76,7 +78,8 @@ async function ensureProfile(user) {
     ?? user.user_metadata?.name
     ?? (user.email ?? 'Student').split('@')[0];
 
-  const [row] = await insert('profiles', [{ id: user.id, display_name: name }], { upsert: true });
+  const [row] = await insert('profiles', [{ id: user.id, display_name: name }],
+    { upsert: true, select: PROFILE_COLUMNS });
   return row;
 }
 
@@ -115,12 +118,48 @@ export async function initAuth() {
   try {
     profile = await ensureProfile(user);
     wallet = await refreshCredits();
+    await claimPendingReferral();
   } catch (err) {
     console.error('account setup failed:', err);
   }
 
   emit();
   return user;
+}
+
+/**
+ * Redeem an invite code, if this visit arrived with one.
+ *
+ * The code is stashed at page load and only spent once there is an account to
+ * attach it to — a referral link almost always lands on someone signed out, and
+ * the Google round trip would otherwise take the query string with it.
+ *
+ * Everything that decides whether the claim is legitimate happens server-side
+ * in `claim_referral()`: already claimed, self-referral, and the check that this
+ * is genuinely a new account rather than two existing users pairing up to mine
+ * each other. Nothing here is a control; it is only plumbing.
+ */
+const REF_KEY = 'foc.ref';
+
+export function stashReferral() {
+  const code = new URLSearchParams(location.search).get('ref');
+  if (code) {
+    try { sessionStorage.setItem(REF_KEY, code.trim().toUpperCase()); } catch { /* private mode */ }
+  }
+}
+
+async function claimPendingReferral() {
+  let code = null;
+  try { code = sessionStorage.getItem(REF_KEY); } catch { /* private mode */ }
+  if (!code) return;
+
+  try {
+    await rpc('claim_referral', { p_code: code });
+  } catch { /* a refused claim is not worth interrupting a sign-in for */ }
+
+  // Cleared either way. A code that failed will fail again, and retrying it on
+  // every load would be a request per page view forever.
+  try { sessionStorage.removeItem(REF_KEY); } catch { /* private mode */ }
 }
 
 // Keep derived state in step if the session is dropped elsewhere.

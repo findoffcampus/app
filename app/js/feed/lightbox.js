@@ -9,7 +9,7 @@
  * Also reachable as `#listing/<id>`, so a listing can be linked and shared.
  */
 
-import { resolveMedia } from '../core/media.js';
+import { resolveMedia, ownMedia } from '../core/media.js';
 import { attachSource, detachSource, play, pause } from './player.js';
 import { isSaved, toggleSaved } from '../core/saved.js';
 
@@ -47,6 +47,44 @@ function ago(ts) {
 
 const num = (n) => (Number.isFinite(n) ? NGN.format(n) : '0');
 
+/**
+ * The whole spec table, exactly as the seller approved it.
+ *
+ * This used to render four fixed rows — condition, category, location, views —
+ * and silently drop `listing.specs`, which is the table the seller actually
+ * built in the studio and signed off on. So a laptop listed with processor,
+ * generation, RAM and storage arrived here as "Fairly used, Electronics".
+ * Everything the seller took the trouble to write was thrown away at the one
+ * moment a buyer was ready to read it.
+ *
+ * Order is deliberate: the facts the marketplace itself knows come first and
+ * are always present, so the table has a consistent spine, and the seller's own
+ * rows follow in the order they arranged them.
+ *
+ * `specs_reviewed` is the gate. An unreviewed table is a model's guess and is
+ * never shown as fact — the seller's own sentence is shown instead, and it is
+ * always shown, because it is the only part we know is truly theirs.
+ */
+function specRows(l) {
+  const rows = [];
+
+  if (l.condition) rows.push(['Condition', CONDITION[l.condition] ?? l.condition]);
+  rows.push(['Category', CATEGORY[l.category] ?? l.category]);
+  if (l.area) rows.push(['Location', l.area]);
+
+  if (l.specsReviewed && Array.isArray(l.specs)) {
+    for (const r of l.specs.slice(0, 14)) {
+      const label = String(r?.label ?? '').trim();
+      const value = String(r?.value ?? '').trim();
+      // A row with only one half is noise; the studio allows blanks while
+      // editing and there is no reason to carry them through to a buyer.
+      if (label && value) rows.push([label, value]);
+    }
+  }
+
+  return rows;
+}
+
 export function createLightbox(host) {
   const el = document.createElement('div');
   el.className = 'lb';
@@ -79,7 +117,10 @@ export function createLightbox(host) {
     current = listing;
     onContact = opts.onContact ?? null;
 
-    const { poster } = resolveMedia(listing.media, { posterWidth: 720 });
+    // Our own cut poster first — 5 KB and already the right shape. Bunny's
+    // thumbnail is the fallback.
+    const poster = ownMedia(listing).poster
+      ?? resolveMedia(listing.media, { posterWidth: 720 }).poster;
     const initial = (listing.seller || '?').trim().charAt(0).toUpperCase();
 
     el.innerHTML = `
@@ -108,14 +149,16 @@ export function createLightbox(host) {
             <span class="lb-avatar">${esc(initial)}</span>
             <span class="lb-name">${esc(listing.seller)}</span>
             ${listing.verified ? '<span class="lb-seal">✓</span>' : ''}
-            <span class="lb-posted">${esc(ago(listing.createdAt))}</span>
+            <span class="lb-posted">${esc(ago(listing.createdAt))} · ${num(listing.viewCount)} views</span>
           </div>
 
+          ${listing.description ? `
+            <p class="lb-desc">${esc(listing.description)}</p>` : ''}
+
           <dl class="lb-specs">
-            ${listing.condition ? `<div><dt>Condition</dt><dd>${esc(CONDITION[listing.condition])}</dd></div>` : ''}
-            <div><dt>Category</dt><dd>${esc(CATEGORY[listing.category] ?? listing.category)}</dd></div>
-            ${listing.area ? `<div><dt>Location</dt><dd>${esc(listing.area)}</dd></div>` : ''}
-            <div><dt>Views</dt><dd>${num(listing.viewCount)}</dd></div>
+            ${specRows(listing).map(([k, v]) => `
+              <div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>
+            `).join('')}
           </dl>
 
           ${listing.tags?.length ? `
@@ -143,6 +186,15 @@ export function createLightbox(host) {
     el.hidden = false;
     // Force a frame so the opening transition actually runs.
     requestAnimationFrame(() => el.classList.add('is-open'));
+
+    /* Drop the "more below" fade once there is nothing more below — including
+       the case where the table was short enough to fit all along. */
+    const body = el.querySelector('.lb-body');
+    const atEnd = () => body.classList.toggle(
+      'is-ended', body.scrollTop + body.clientHeight >= body.scrollHeight - 2,
+    );
+    body.addEventListener('scroll', atEnd, { passive: true });
+    requestAnimationFrame(atEnd);
 
     const video = el.querySelector('.lb-video');
     video.muted = true;                        // a marketplace does not need audio

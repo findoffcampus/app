@@ -28,6 +28,7 @@
 
 .app-frame {
   position: relative;
+  flex: 1 1 auto;      /* fill whatever the window bar does not use */
   min-height: 0;
   display: flex;
   overflow: hidden;
@@ -62,8 +63,8 @@
     border-radius: var(--r-2xl);
     overflow: hidden;
 
-    display: grid;
-    grid-template-rows: auto 1fr;
+    display: flex;
+    flex-direction: column;
 
     width: min(1360px, 100vw - 2 * clamp(14px, 2.2vw, 30px));
     height: min(820px, 100dvh - 2 * clamp(14px, 2.2vw, 30px));
@@ -102,10 +103,10 @@
   .app-header { padding-top: 0; height: var(--header-h); }
   .app-tabbar { padding-bottom: 0; height: var(--tabbar-h); }
 
-  /* Tablet: one compact pane, centred, tools slide over it. */
+/* Tablet: widened pane, centred, tools slide over it. */
   .pane-video {
     flex: 0 0 auto;
-    width: min(440px, 100%);
+    width: min(540px, 100%); /* Increased from 440px */
     height: 100%;
     margin: 0 auto;
   }
@@ -119,8 +120,8 @@
 
   /* Compact, fixed. Phone width, full window height — no aspect lock, so the
      shell stays wide rather than being dragged into a square by this pane. */
-  .pane-video {
-    flex: 0 0 clamp(380px, 32%, 460px);
+.pane-video {
+    flex: 0 0 clamp(440px, 40%, 600px); /* Bumped the clamp values for a wider view */
     width: auto;
     height: 100%;
     margin: 0;

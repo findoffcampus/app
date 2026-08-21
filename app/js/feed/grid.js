@@ -9,18 +9,36 @@
  * Sizes are assigned BY POSITION and never reassigned while scrolling, so the
  * layout never reflows under the user. Only playback moves.
  *
- * Video budget, measured against real footage: poster ~10 KB, full clip ~5 MB,
- * animated GIF/WebP 660 KB–2.2 MB. So: poster frames everywhere, exactly one
- * decoder in flight, and that one goes to whichever large card is most central.
- * Hold any card to borrow the decoder for it.
+ * ONE IMAGE PER TILE, AND THE REAL VIDEO WARMED BEHIND IT.
+ *
+ * Tiles used to animate a 38 KB sprite sheet — thirty stills flipped with CSS
+ * to imply motion. It cost 230 KB a screen to show something that was never
+ * going to become the video. That is gone. Each tile is now the single cover
+ * frame the seller chose, 5 KB, and the bytes saved go into `warm.js` pulling
+ * the actual opening segment of the likeliest clips into the browser cache.
+ *
+ * Measured, per screen of six tiles:
+ *
+ *     before   6 posters +  6 sprites            262 KB, no clip ready
+ *     now      6 posters +  2 warmed openings    238 KB, two clips instant
+ *     slow 2G  6 posters                          32 KB, nothing speculative
+ *
+ * Cheaper than before, and the motion is real instead of implied. Still
+ * exactly one decoder in flight: a phone has very few, and each one costs
+ * battery on precisely the hardware our users have.
  */
 
 import { listListings, loadCatalogue } from '../data/source.js';
 import { buildIndex, search as runSearch } from '../search/index.js';
 import { isSaved } from '../core/saved.js';
+import { mountCursor } from './cursor.js';
+import { createGeometry } from './geometry.js';
+import { mountAsk } from './ask.js';
 import { rankFilters, record as recordUse, togglePin, pinnedFilter } from '../search/trending.js';
 import { resolveMedia, ownMedia } from '../core/media.js';
-import { attachSource, detachSource, play, pause } from './player.js';
+import { warmListings, warmNow, conserveData } from './warm.js';
+import { playIn, releaseHead } from './player.js';
+import { mountViewCounter } from './views.js';
 
 const NGN = new Intl.NumberFormat('en-NG');
 const HOLD_MS = 260;
@@ -45,8 +63,17 @@ const SIZE_CYCLE = [
 
 const sizeFor = (i) => SIZE_CYCLE[i % SIZE_CYCLE.length];
 
-/** Only the larger cards are worth spending the decoder on. */
-const PLAYABLE = new Set(['featured', 'tall']);
+/**
+ * Any card can hold the live video.
+ *
+ * It used to be limited to the two biggest sizes, which meant a feed of small
+ * cards had no motion at all — and made playback look broken rather than
+ * deliberate. There is still only ONE at a time: a phone has a small number of
+ * hardware video decoders, and every extra stream costs battery and data on
+ * exactly the connections these users have. The rest hold their cover frame,
+ * with the opening of the most likely ones already downloaded so the handover
+ * is instant rather than a wait.
+ */
 
 /* A student marketplace, not a property portal. Housing is one category. */
 const CATEGORIES = [
@@ -119,8 +146,6 @@ function tileHTML(l, size) {
              data-id="${l.id}" data-size="${size}">
       <img class="gtile-poster" src="${poster}" alt="${esc(l.title || l.area)}"
            loading="lazy" decoding="async">
-      <video class="gtile-video" muted loop playsinline preload="none"></video>
-      <div class="gtile-sprite" data-sprite></div>
 
       <span class="gtile-status" data-s="${st ? st.key : ''}">${st ? st.label : ''}</span>
       <span class="gtile-price">${esc(priceLabel(l))}</span>
@@ -156,8 +181,24 @@ export function mountGrid(root, { onOpen } = {}) {
   let generation = 0;
 
   const tiles = [];
+
+  /* Counts a card as viewed once it has genuinely been on screen. The number
+     itself is the server's — see `views.js`. */
+  const viewCounter = mountViewCounter(root);
+
+  /* Where every tile is, measured once rather than on every scroll frame.
+     The spotlight, the warmer and the Magic Cursor all need this, and between
+     them they were reading three rectangles per tile per frame. See
+     `geometry.js` for why that is safe to cache here and nowhere else. */
+  const geo = createGeometry(root);
+
+  /* A resize is the only thing besides new rows that can move a tile. */
+  addEventListener('resize', () => geo.invalidate(), { passive: true });
+
+  let cursor = null;
   let liveTile = null;
   let heldTile = null;
+  let cursorHeld = null;      // claimed by the Magic Cursor
 
   /* --------------------------------------------------------- chrome -- */
 
@@ -223,23 +264,16 @@ export function mountGrid(root, { onOpen } = {}) {
   function setLive(tile) {
     if (tile === liveTile) return;
 
-    if (liveTile) {
-      const v = liveTile.querySelector('.gtile-video');
-      pause(v);
-      detachSource(v);
-      v.muted = true;
-      liveTile.classList.remove('is-live');
-    }
-
+    liveTile?.classList.remove('is-live');
     liveTile = tile;
-    if (!tile) return;
 
-    const v = tile.querySelector('.gtile-video');
+    if (!tile) { releaseHead(); return; }
+
     tile.classList.add('is-live');
-
-    attachSource(v, tile._listing.media).then(() => {
-      if (liveTile === tile) play(v);          // the spotlight may have moved on
-    });
+    // The head moves; nothing is created or destroyed. If the spotlight has
+    // already moved on by the time this resolves, playIn returns null and the
+    // later call has taken over the element anyway.
+    playIn(tile, tile._listing.media);
   }
 
   /**
@@ -250,21 +284,30 @@ export function mountGrid(root, { onOpen } = {}) {
   let ticking = false;
 
   function updateSpotlight() {
-    if (heldTile) return;                      // a held tile owns the decoder
+    if (heldTile || cursorHeld) return;         // something already owns the decoder
 
+    /* On 2G or with Data Saver on, nothing plays unless it is asked for.
+       Refusing to spend 103 KB warming a clip while happily streaming one at
+       25 KB/s indefinitely would be incoherent — over five minutes of browsing
+       that is 7 MB of someone's bundle, spent on video they never chose. Hold
+       or point at a tile and it still plays; it just never starts on its own. */
+    if (conserveData()) { setLive(null); return; }
+
+    /* Positions come from the geometry cache, not from a rect read per tile.
+       At a hundred listings this loop and `warmNearby` ran on every scroll
+       frame, and between them they were the single largest cost in a scroll. */
     const box = root.getBoundingClientRect();
-    const centre = box.top + box.height * 0.45;
+    const centre = box.height * 0.45;
 
     let best = null;
     let bestDist = Infinity;
 
-    for (const tile of tiles) {
-      if (!PLAYABLE.has(tile.dataset.size)) continue;
-      const r = tile.getBoundingClientRect();
-      if (r.bottom < box.top || r.top > box.bottom) continue;
-      const dist = Math.abs(r.top + r.height / 2 - centre);
+    geo.each((tile, top, bottom) => {
+      if (!tile._listing) return;
+      if (bottom < 0 || top > box.height) return;
+      const dist = Math.abs((top + bottom) / 2 - centre);
       if (dist < bestDist) { bestDist = dist; best = tile; }
-    }
+    });
 
     setLive(best);
   }
@@ -275,6 +318,7 @@ export function mountGrid(root, { onOpen } = {}) {
     requestAnimationFrame(() => {
       ticking = false;
       updateSpotlight();
+      warmNearby();
       if (root.scrollTop + root.clientHeight > root.scrollHeight - 600) loadMore();
     });
   }, { passive: true });
@@ -288,12 +332,9 @@ export function mountGrid(root, { onOpen } = {}) {
     holdStart = { x, y };
     holdTimer = setTimeout(() => {
       heldTile = tile;
-      setLive(null);                           // free the decoder first
+      setLive(null);                           // the head can only be in one place
       tile.classList.add('is-held');
-      const v = tile.querySelector('.gtile-video');
-      attachSource(v, tile._listing.media).then(() => {
-        if (heldTile === tile) play(v);
-      });
+      playIn(tile, tile._listing.media);
       if (navigator.vibrate) navigator.vibrate(8);
     }, HOLD_MS);
   }
@@ -304,73 +345,132 @@ export function mountGrid(root, { onOpen } = {}) {
     holdStart = null;
 
     if (heldTile) {
-      const v = heldTile.querySelector('.gtile-video');
-      pause(v);
-      detachSource(v);
+      releaseHead();
       heldTile.classList.remove('is-held');
       heldTile = null;
       updateSpotlight();
     }
   }
 
+  /* ------------------------------------------------- what we do NOT do --
+
+     Tiles are not recycled, and their posters are not released on scroll. That
+     was tried, measured, and removed.
+
+     The theory was sound: a hundred tiles is a hundred decoded bitmaps, and
+     100 × 360 × 533 × 4 bytes is 65 MB of image data, which on a 2 GB phone is
+     the difference between a feed that scrolls and a tab Android reloads. An
+     IntersectionObserver dropped `src` on anything more than 1.5 screens away
+     and restored it on the way back.
+
+     The measurement did not agree. Back to back, same machine, scrolling all
+     one hundred listings:
+
+         recycling on    906.3 MB      median frame 49.8 ms
+         recycling off   910.6 MB      median frame 21.3 ms
+
+     Four megabytes — inside the noise — for twice the frame time. That 65 MB
+     was arithmetic on `naturalWidth × naturalHeight × 4`, not memory anyone was
+     actually holding: Chrome already discards decoded data for images that are
+     off screen, and `loading="lazy"` already keeps them from being fetched
+     early. We were paying to re-decode pictures the browser was managing
+     perfectly well by itself.
+
+     What DOES cost real memory at a hundred tiles is the DOM, and the fix for
+     that is the delegation below — one set of listeners for the whole grid
+     rather than seven per card, measured at 641 listeners before and 50 after. */
+
+
+
+  /* --------------------------------------------------- warming ahead -- */
+
   /**
-   * Start the flipbook. Frame count and duration are inline because they differ
-   * per listing, and a CSS variable inside steps() does not compute reliably.
+   * Decide which clips are worth downloading the opening of.
+   *
+   * Ordered by how likely each one is to be played next: whatever the pointer
+   * is nearest, then outward from the optical centre of the feed. `warm.js`
+   * takes as many as the connection can afford and ignores the rest, so this
+   * can be called freely on scroll without piling up work.
    */
-  function startSprite(tile, listing) {
-    const el = tile.querySelector('[data-sprite]');
-    const { sprite } = ownMedia(listing);
-    const frames = listing.spriteFrames ?? 0;
 
-    if (!el || !sprite || frames < 2) return;
 
-    el.style.backgroundImage = `url("${sprite}")`;
-    el.style.backgroundSize = `${frames * 100}% 100%`;
-    el.style.animation = `gtile-flip ${(frames * 0.16).toFixed(2)}s steps(${frames}) infinite`;
+  function warmNearby() {
+    const h = root.clientHeight;
+    const centre = h * 0.45;
 
-    // Only reveal once the sheet has actually arrived, so a slow connection
-    // shows the poster rather than an empty rectangle.
-    const img = new Image();
-    img.onload = () => tile.classList.add('is-animating');
-    img.src = sprite;
+    const near = [];
+
+    geo.each((tile, top, bottom) => {
+      if (!tile._listing) return;
+      // One screen of lookahead. Warming further than that is guessing.
+      if (bottom < -200 || top > h * 2) return;
+      near.push([Math.abs((top + bottom) / 2 - centre), tile._listing]);
+    });
+
+    near.sort((a, b) => a[0] - b[0]);
+    warmListings(near.map(([, l]) => l));
   }
+
+  /* --------------------------------------------------------- delegation --
+
+     Every listener below is bound ONCE to the grid, not per tile. Wiring five
+     pointer listeners and two image listeners onto each card meant a hundred
+     listings carried 742 live listeners — measured — all of them identical,
+     all of them retaining a closure over one tile. Delegation makes it eight,
+     whatever the feed grows to. */
+
+  const tileOf = (e) => e.target.closest?.('.gtile') ?? null;
+
+  root.addEventListener('pointerdown', (e) => {
+    const tile = tileOf(e);
+    if (tile?._listing) beginHold(tile, e.clientX, e.clientY);
+  });
+
+  root.addEventListener('pointermove', (e) => {
+    if (!holdStart) return;
+    if (Math.hypot(e.clientX - holdStart.x, e.clientY - holdStart.y) > HOLD_MOVE_CANCEL) {
+      endHold();                               // they are scrolling, not holding
+    }
+  });
+
+  /* Tap opens, immediately. Nothing is allowed to delay the primary action —
+     a double-tap gesture used to force a 240ms wait here, and the latency cost
+     was not worth a secondary feature. Saving lives in the detail view. */
+  root.addEventListener('pointerup', (e) => {
+    const tile = tileOf(e);
+    const wasHeld = !!heldTile;
+    endHold();
+    if (wasHeld || !tile?._listing) return;    // a hold is not a tap
+    onOpen?.(tile._listing, tiles.indexOf(tile));
+  });
+
+  root.addEventListener('pointercancel', endHold);
+  root.addEventListener('pointerleave', endHold);
+
+  /* `load` does not bubble, but it does capture — so one listener on the grid
+     catches every poster, however many pages get appended. */
+  root.addEventListener('load', (e) => {
+    if (e.target.classList?.contains('gtile-poster')) {
+      e.target.closest('.gtile')?.classList.remove('is-loading');
+    }
+  }, true);
+
+  root.addEventListener('error', (e) => {
+    if (e.target.classList?.contains('gtile-poster')) {
+      e.target.closest('.gtile')?.classList.remove('is-loading');
+    }
+  }, true);
 
   function wire(tile, listing) {
     tile._listing = listing;
-    startSprite(tile, listing);
 
+    /* A poster already in the HTTP cache can finish decoding before this runs,
+       and its `load` event is then long gone — so check directly rather than
+       waiting for a listener that will never fire. */
     const img = tile.querySelector('.gtile-poster');
-    const done = () => tile.classList.remove('is-loading');
-    if (img.complete) done();
-    else {
-      img.addEventListener('load', done, { once: true });
-      img.addEventListener('error', done, { once: true });
-    }
+    if (img.complete && img.naturalWidth) tile.classList.remove('is-loading');
 
-    tile.addEventListener('pointerdown', (e) => {
-      beginHold(tile, e.clientX, e.clientY);
-    });
-
-    tile.addEventListener('pointermove', (e) => {
-      if (!holdStart) return;
-      if (Math.hypot(e.clientX - holdStart.x, e.clientY - holdStart.y) > HOLD_MOVE_CANCEL) {
-        endHold();                             // they are scrolling, not holding
-      }
-    });
-
-    /* Tap opens, immediately. Nothing is allowed to delay the primary action —
-       a double-tap gesture used to force a 240ms wait here, and the latency cost
-       was not worth a secondary feature. Saving lives in the detail view. */
-    tile.addEventListener('pointerup', () => {
-      const wasHeld = !!heldTile;
-      endHold();
-      if (wasHeld) return;                     // a hold is not a tap
-      onOpen?.(listing, tiles.indexOf(tile));
-    });
-
-    tile.addEventListener('pointercancel', endHold);
-    tile.addEventListener('pointerleave', endHold);
-
+    viewCounter.observe(tile);
     tiles.push(tile);
   }
 
@@ -411,6 +511,26 @@ export function mountGrid(root, { onOpen } = {}) {
     if (next.length >= 3) recordTimer = setTimeout(() => recordUse(next), 900);
   }
 
+  /* ------------------------------------------------------- requests -- *
+
+     Request cards used to be injected into this feed, roughly every seventh
+     card. They are not any more, and the reasoning that put them here was
+     wrong in two ways.
+
+     It does not survive scale: two hundred open requests is a second feed
+     competing with the product feed, in a product whose whole promise is that
+     a buyer finds what they came for fast.
+
+     And it showed demand to the wrong people. Someone scrolling this feed is
+     BUYING. The only person who can answer a request is a seller, and sellers
+     are in the Sell flow — so the board lives there now, where the reader is
+     already deciding what to list. See `board.js`.
+
+     What stays here is the one thing the feed is uniquely good for: catching a
+     buyer at the exact moment the catalogue failed them. A search with no
+     results is the highest-intent moment there is to ask for something, so
+     that is where the invitation to post a request now appears.  */
+
   /* --------------------------------------------------------- paging -- */
 
   function reset() {
@@ -419,6 +539,7 @@ export function mountGrid(root, { onOpen } = {}) {
     setLive(null);
     endHold();
     tiles.length = 0;
+    geo.invalidate();
     offset = 0;
     exhausted = false;
     statusEl = null;
@@ -455,9 +576,16 @@ export function mountGrid(root, { onOpen } = {}) {
       if (query) showStatus(items.length); else clearStatus();
 
       if (!items.length && !tiles.length) {
+        /* A search that found nothing is the single highest-intent moment in
+           the app to post a request: the buyer has just told us exactly what
+           they want and the catalogue has just failed to provide it. Offer it
+           here rather than sprinkling prompts through a feed that is working. */
         root.insertAdjacentHTML('beforeend', query
-          ? `<p class="grid-end">Nothing matches “${esc(query)}”.<br>Try a shorter word.</p>`
-          : '<p class="grid-end">Nothing here yet. Try another category.</p>');
+          ? `<div class="grid-end">
+               <p>Nothing matches “${esc(query)}”.<br>Try a shorter word.</p>
+               <button class="grid-end-ask" data-ask>Ask sellers for it</button>
+             </div>`
+          : '<div class="grid-end"><p>Nothing here yet. Try another category.</p></div>');
         exhausted = true;
         return;
       }
@@ -468,7 +596,9 @@ export function mountGrid(root, { onOpen } = {}) {
       const base = tiles.length;
       items.forEach((l, i) => {
         const wrap = document.createElement('div');
-        wrap.innerHTML = tileHTML(l, sizeFor(base + i));
+        // The seller chose this size and paid for it. The positional cycle is
+        // only a fallback for rows that predate the choice.
+        wrap.innerHTML = tileHTML(l, l.cardSize ?? sizeFor(base + i));
         const tile = wrap.firstElementChild;
         frag.appendChild(tile);
         pending.push([tile, l]);
@@ -476,18 +606,26 @@ export function mountGrid(root, { onOpen } = {}) {
 
       root.appendChild(frag);
       pending.forEach(([t, l]) => wire(t, l));
+      geo.invalidate();          // new rows exist; positions must be re-read once
 
       if (nextOffset === null) {
         exhausted = true;
         if (!query) {
+          /* Reaching the end of the feed is the other honest moment to ask:
+             they have seen everything there is and not found it. */
           root.insertAdjacentHTML('beforeend',
-            '<p class="grid-end">That’s everything for now. Hold any tile to preview it.</p>');
+            `<div class="grid-end">
+               <p>That’s everything for now. Hold any tile to preview it.</p>
+               <button class="grid-end-ask" data-ask>Ask for something</button>
+             </div>`);
         }
       } else {
         offset = nextOffset;
       }
 
       if (!liveTile) updateSpotlight();
+      warmNearby();
+      root.dispatchEvent(new Event('gridready'));
     } catch (err) {
       console.error('Grid failed to load:', err);
       if (!tiles.length) {
@@ -500,9 +638,38 @@ export function mountGrid(root, { onOpen } = {}) {
 
   loadMore();
 
+  /* The cursor decides what plays; the automatic spotlight is the fallback for
+     when nobody is pointing at anything. */
+  /* Asking is a one-line thought; the sheet should not outlive it. */
+  const ask = mountAsk(root.closest('.app-frame') ?? document.body, {
+    onNeedSignIn: () => document.querySelector('[data-tab="account"]')?.click(),
+  });
+
+  root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-ask]')) ask.open();
+  });
+
+  cursor = mountCursor(root, {
+    /* Touching a tile is the strongest signal of intent there is, and it fires
+       before the dwell timer decides anything. Start the download on contact,
+       so by the time the dwell elapses the bytes are usually already here. */
+    onHover: (tile) => { if (tile?._listing) warmNow(tile._listing.media); },
+    onEnter: (tile) => { cursorHeld = tile; setLive(tile); },
+    onLeave: () => { cursorHeld = null; updateSpotlight(); },
+  });
+
+  /* Put the puck on whatever the spotlight chose, rather than at a fixed
+     corner. The spotlight picks the most central card; the puck should agree
+     with it from the first frame, or the two contradict each other before the
+     user has touched anything. */
+  if (liveTile) cursor.parkOn(liveTile);
+  else root.addEventListener('gridready', () => cursor.parkOn(liveTile), { once: true });
+
   return {
     setQuery,
     destroy() {
+      cursor.destroy();
+      viewCounter.destroy();
       endHold();
       setLive(null);
       tiles.length = 0;

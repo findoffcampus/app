@@ -409,7 +409,29 @@
   text-align: center;
   color: var(--c-text-muted);
   font-size: var(--t-footnote);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-4);
 }
+
+/* The one invitation to post a request left in the feed, and it only appears
+   where the catalogue has just failed the buyer: a search with no results, or
+   the very end of the listings. Gold because at that moment it IS the primary
+   action on screen — there is nothing else here to do. */
+.grid-end-ask {
+  min-height: 44px;
+  padding: 0 var(--s-5);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-gold);
+  background: var(--c-gold);
+  color: var(--c-text-on-gold);
+  font-size: var(--t-footnote);
+  font-weight: var(--fw-bold);
+}
+
+.grid-end-ask:active { opacity: 0.7; }
 
 /* A pinned pill keeps its place at the front of the rail. The dot is the only
    marker it needs — a label would cost more room than theinformation is worth. */
@@ -425,38 +447,287 @@
 
 .chip.is-pinned[aria-pressed="true"]::before { background: var(--c-text-on-gold); }
 
-/* --- animated preview -----------------------------------------------------
-   A sprite sheet: N frames tiled into one image, stepped through like a
-   flipbook. Costs no video decoder, so every tile can move at once — measured
-   at 32 KB for ten frames, which makes six animated tiles (194 KB) cheaper
-   than six static host thumbnails (210 KB).
+/* The animated preview is gone.
 
-   The frame count and the animation are set inline per tile, because they vary
-   per listing and CSS custom properties inside steps() are not reliable. */
+   Tiles used to flip a thirty-frame sprite sheet with CSS `steps()` — 38 KB a
+   tile, 230 KB a screen, to imply motion that could never turn into the actual
+   video. The grid now shows the seller's chosen cover frame at 5 KB and spends
+   the difference warming the real clip's opening segment, so hovering hands
+   over to genuine playback instead of to a different fake. See js/feed/warm.js.
 
-.gtile-sprite {
-  position: absolute;
-  inset: 0;
-  background-repeat: no-repeat;
-  background-position: 0 0;
+   Nothing replaces the rules that were here: a poster and a <video> is the
+   whole stack now. */
+
+/* ============================================================================
+   The Magic Cursor
+   ============================================================================ */
+
+/* The cursor belongs to the feed and to nothing else.
+   With a listing or the compose sheet open it was still floating over the top,
+   parked in the middle of the spec table — pointing at a grid the user can no
+   longer see. It comes back the moment the sheet closes. */
+/* The puck belongs to the feed. Whenever anything is stacked over the feed it
+   has nothing to point at, and left visible it floats on top of the sheet —
+   over the demand board's own header, in the case that caught this. */
+body:has(.lb.is-open) .magic,
+body:has(.ask.is-open) .magic,
+body:has(.bd.is-open) .magic,
+  body:has(.panel.is-open) .magic,
+body:has(.studio.is-open) .magic {
   opacity: 0;
-  transition: opacity var(--dur-base) var(--ease-out);
   pointer-events: none;
 }
 
-.gtile.is-animating .gtile-sprite { opacity: 1; }
-
-/* While a real clip is playing, the flipbook would fight it. */
-.gtile.is-live .gtile-sprite,
-.gtile.is-held .gtile-sprite { opacity: 0; }
-
-/* Each step shifts exactly one frame width, because background-size is
-   frames x 100% of the tile. */
-@keyframes gtile-flip {
-  from { background-position-x: 0; }
-  to   { background-position-x: -100%; }
+.magic {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-toast);
+  pointer-events: none;          /* must not block elementFromPoint */
 }
+
+.magic[hidden] { display: none; }
+
+.magic-dot,
+.magic-ring {
+  position: fixed;
+  border-radius: var(--r-pill);
+  transform: translate(-50%, -50%);
+}
+
+/* The dot tracks the pointer exactly. */
+.magic-dot {
+  left: var(--x, 0);
+  top: var(--y, 0);
+  width: 7px;
+  height: 7px;
+  background: var(--c-gold);
+}
+
+/* The ring lags behind, which is what makes it read as one object with weight
+   rather than two things that happen to move together. */
+.magic-ring {
+  left: var(--rx, 0);
+  top: var(--ry, 0);
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--c-gold-edge);
+  transition: width var(--dur-fast) var(--ease-out),
+              height var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out);
+}
+
+/* Locked on a tile: the ring tightens onto the dot. */
+.magic.is-locked .magic-ring {
+  width: 16px;
+  height: 16px;
+  border-color: var(--c-gold);
+}
+
+/* --- touch: a puck you drag --- */
+
+.magic.is-puck {
+  pointer-events: auto;          /* this one IS grabbable */
+  touch-action: none;
+}
+
+.magic.is-puck .magic-ring {
+  width: 46px;
+  height: 46px;
+  border-width: 2px;
+  border-color: var(--c-gold);
+  background: var(--c-scrim);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.magic.is-puck .magic-dot { width: 9px; height: 9px; }
+
+.magic.is-puck.is-dragging .magic-ring {
+  width: 56px;
+  height: 56px;
+  border-color: var(--c-text);
+}
+
+/* Hide the native arrow over the grid; the dot is the cursor now. */
+@media (hover: hover) {
+  .grid, .grid * { cursor: none; }
+}
+
+/* --- the tile the cursor has claimed ------------------------------------
+   A solid ring, not a glow. It has to be obvious which card is live without
+   breaking the flat, 2D language the rest of the app keeps. */
+
+.gtile.is-cursor {
+  border-color: var(--c-gold);
+  box-shadow: inset 0 0 0 2px var(--c-gold);
+}
+
+.gtile.is-live {
+  border-color: var(--c-success);
+  box-shadow: inset 0 0 0 2px var(--c-success);
+}
+
+/* A short bar along the top edge, so the live card is identifiable even at a
+   glance across a scrolling feed. */
+.gtile.is-live::before,
+.gtile.is-cursor::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--s-3);
+  right: var(--s-3);
+  height: 3px;
+  z-index: 4;
+  border-radius: 0 0 var(--r-sm) var(--r-sm);
+  background: var(--c-success);
+}
+
+.gtile.is-cursor::before { background: var(--c-gold); }
 
 @media (prefers-reduced-motion: reduce) {
-  .gtile-sprite { animation: none !important; opacity: 0 !important; }
+  .magic-ring { transition: none; }
 }
+
+/* ============================================================================
+   Request cards used to live here — flat text blocks spanning both columns,
+   injected among the listings. They are gone: buyer demand now has its own
+   board behind the Sell tab, where the people who can act on it actually are.
+   The styles for that board live in `panel.css` with the rest of the sheets.
+   ============================================================================ */
+
+/* --- ask sheet ------------------------------------------------------------ */
+
+.ask {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  padding: var(--s-4);
+}
+
+.ask[hidden] { display: none; }
+
+.ask-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.ask.is-open .ask-backdrop { opacity: 1; }
+
+.ask-card {
+  position: relative;
+  z-index: 1;
+  width: min(380px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  background: var(--c-surface);
+  border: var(--border-hairline);
+  border-radius: var(--r-xl);
+  padding: var(--s-6) var(--s-5) var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+
+  opacity: 0;
+  transform: scale(0.95);
+  transition: opacity var(--dur-base) var(--ease-out),
+              transform var(--dur-base) var(--ease-spring);
+}
+
+.ask-card::-webkit-scrollbar { display: none; }
+.ask.is-open .ask-card { opacity: 1; transform: scale(1); }
+
+.ask-x {
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-3);
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  color: var(--c-text-muted);
+}
+
+.ask-title {
+  font-size: var(--t-title-2);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-heading);
+}
+
+.ask-sub { font-size: var(--t-footnote); color: var(--c-text-muted); line-height: var(--lh-body); }
+
+.ask-field { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.ask-label {
+  font-size: var(--t-caption-2);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--c-text-muted);
+}
+
+.ask-input {
+  height: var(--tap-min);
+  padding: 0 var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--c-raised);
+  border: var(--border-hairline);
+  color: var(--c-text);
+  font-size: var(--t-callout);
+}
+
+.ask-input:focus { border-color: var(--c-line-strong); }
+
+.ask-count {
+  align-self: flex-end;
+  font-size: var(--t-caption);
+  color: var(--c-text-faint);
+  margin-top: calc(var(--s-2) * -1);
+}
+
+.ask-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+.ask-chip {
+  height: 32px;
+  min-height: 0;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-pill);
+  border: var(--border-hairline);
+  color: var(--c-text-muted);
+  font-size: var(--t-footnote);
+  font-weight: var(--fw-semibold);
+}
+
+.ask-chip.is-on {
+  background: var(--c-gold);
+  border-color: var(--c-gold);
+  color: var(--c-text-on-gold);
+}
+
+.ask-go {
+  height: var(--tap-min);
+  border-radius: var(--r-md);
+  background: var(--c-gold);
+  color: var(--c-text-on-gold);
+  font-size: var(--t-callout);
+  font-weight: var(--fw-bold);
+  margin-top: var(--s-1);
+}
+
+.ask-go:disabled { opacity: 0.6; }
+.ask-go:active { opacity: 0.8; }
+
+.ask-error { font-size: var(--t-footnote); color: var(--c-danger); text-align: center; }

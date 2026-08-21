@@ -212,8 +212,20 @@ export function select(table, q = {}) {
   return request(`${table}?${parts.join('&')}`, { signal: q.signal });
 }
 
-export function insert(table, rows, { upsert = false } = {}) {
-  return request(table, {
+/**
+ * @param {string} table
+ * @param {object[]} rows
+ * @param {{upsert?: boolean, select?: string}} [opts]
+ *
+ * `select` narrows what comes back. It matters more than it looks: the default
+ * representation is `*`, and once a table has column-level grants — `profiles`
+ * does, to keep `referred_by` off the public record — returning every column
+ * fails on the columns the caller was never granted. Naming the columns you
+ * actually want is the fix, and it is smaller over the wire besides.
+ */
+export function insert(table, rows, { upsert = false, select: cols } = {}) {
+  const q = cols ? `?select=${cols}` : '';
+  return request(`${table}${q}`, {
     method: 'POST',
     body: rows,
     headers: {
@@ -244,7 +256,7 @@ export function rpc(fn, args = {}) {
 /**
  * Upload one small file to a storage bucket.
  *
- * Only used for posters and sprites, which are a few kilobytes each — the video
+ * Only used for cover images, which are a few kilobytes each — the video
  * goes to Bunny over resumable TUS instead, because that is the upload that
  * actually fails on a bad connection.
  */

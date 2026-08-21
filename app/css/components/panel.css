@@ -173,9 +173,9 @@
   z-index: var(--z-panel);
   transform: translateY(-50%);
 
-  width: 26px;
+  width: 38px; /* Increased from 26px for better grip */
   min-width: 0;
-  padding: var(--s-3) 0;
+  padding: var(--s-6) 0; /* Increased vertical padding to make it taller */
 
   display: flex;
   flex-direction: column;
@@ -230,3 +230,256 @@
 
 /* Docked side by side, there is nothing to slide to. */
 .edge-tab.is-docked { display: none; }
+
+/* ============================================================================
+   The demand board — "What students want".
+
+   Opened from the Sell tab and stacked ON TOP of the studio, so a seller reads
+   the campus's open requests and carries straight on into recording without
+   losing their place.
+
+   Flat surfaces and hairlines only, like everything else. Gold appears exactly
+   twice — the count on a demand row, and the highest named budget — because
+   those two numbers are the entire reason a seller is reading this screen.
+   ============================================================================ */
+
+.bd {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: end center;
+}
+
+.bd[hidden] { display: none; }
+
+.bd-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--c-scrim-heavy);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.bd.is-open .bd-scrim { opacity: 1; }
+
+.bd-sheet {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-height: 88%;
+  display: flex;
+  flex-direction: column;
+
+  background: var(--c-surface);
+  border: var(--border-hairline);
+  border-bottom: none;
+  border-radius: var(--r-2xl) var(--r-2xl) 0 0;
+
+  transform: translateY(12px);
+  opacity: 0;
+  transition: transform var(--dur-base) var(--ease-spring),
+              opacity var(--dur-base) var(--ease-out);
+}
+
+.bd.is-open .bd-sheet { transform: none; opacity: 1; }
+
+.bd-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-5) var(--s-4) var(--s-3);
+  border-bottom: var(--border-hairline);
+}
+
+.bd-title {
+  font-size: var(--t-title-3);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-title);
+  color: var(--c-text);
+}
+
+.bd-close {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  border: var(--border-hairline);
+  background: var(--c-raised);
+  color: var(--c-text-muted);
+}
+
+.bd-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--s-4) var(--s-4) calc(var(--s-8) + var(--safe-bottom));
+}
+
+.bd-lede,
+.bd-foot,
+.bd-empty {
+  font-size: var(--t-footnote);
+  color: var(--c-text-muted);
+  line-height: var(--lh-body);
+}
+
+.bd-lede { margin-bottom: var(--s-4); }
+.bd-foot { margin-top: var(--s-4); text-align: center; }
+.bd-empty { padding: var(--s-8) var(--s-2); text-align: center; }
+
+/* --- the demand list --- */
+
+.bd-rows {
+  display: flex;
+  flex-direction: column;
+  border: var(--border-hairline);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.bd-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: var(--s-3) var(--s-4);
+  background: var(--c-raised);
+  border: none;
+  border-bottom: var(--border-hairline);
+  color: var(--c-text);
+  text-align: left;
+}
+
+.bd-row:last-child { border-bottom: none; }
+.bd-row:active { background: var(--c-raised-hi); }
+
+.bd-term {
+  font-size: var(--t-callout);
+  font-weight: var(--fw-semibold);
+  text-transform: capitalize;
+}
+
+/* The number is the message. Gold, and pushed to the right where the eye
+   scanning a list of counts expects to find it. */
+.bd-count {
+  margin-left: auto;
+  font-size: var(--t-caption);
+  font-weight: var(--fw-bold);
+  color: var(--c-gold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bd-budget {
+  font-size: var(--t-caption-2);
+  color: var(--c-gold-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bd-chev { width: 15px; height: 15px; color: var(--c-text-faint); flex: none; }
+
+/* --- one term's requests --- */
+
+.bd-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 34px;
+  margin-bottom: var(--s-3);
+  padding: 0 var(--s-3) 0 var(--s-2);
+  border-radius: var(--r-pill);
+  border: var(--border-hairline);
+  background: var(--c-raised);
+  color: var(--c-text-muted);
+  font-size: var(--t-caption);
+  font-weight: var(--fw-semibold);
+}
+
+.bd-back svg { width: 14px; height: 14px; }
+
+.bd-term-title {
+  font-size: var(--t-title-3);
+  font-weight: var(--fw-bold);
+  text-transform: capitalize;
+  color: var(--c-text);
+  margin-bottom: var(--s-1);
+}
+
+.bd-reqs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  list-style: none;
+}
+
+.bd-req {
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-lg);
+  border: var(--border-hairline);
+  background: var(--c-raised);
+}
+
+.bd-req-text {
+  font-size: var(--t-subhead);
+  color: var(--c-text);
+  line-height: var(--lh-snug);
+}
+
+.bd-req-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  margin-top: var(--s-2);
+  font-size: var(--t-caption-2);
+  color: var(--c-text-faint);
+}
+
+.bd-req-budget { color: var(--c-gold-dim); font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-sheet, .bd-scrim { transition: none; }
+}
+
+
+/* --- the handle, over content -------------------------------------------
+   When the panel is open the handle sits on top of the panel's own content.
+   The first fix for that shifted the entire page right to clear it, which is
+   a heavy price for a 38px grip — so instead the handle gets out of the way
+   optically: mostly transparent at rest, solid the moment it is touched.
+
+   `backdrop-filter` rather than a flat background, so whatever it covers stays
+   legible through it instead of being hidden by it. */
+.edge-tab.is-open {
+  opacity: 0.4;
+  background: var(--c-scrim);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-color: transparent;
+}
+
+.edge-tab.is-open:hover,
+.edge-tab.is-open:active,
+.edge-tab.is-open.is-grabbed {
+  opacity: 1;
+  background: var(--c-surface);
+  border-color: var(--c-line);
+}
+
+/* The handle is dragged, so the browser must not claim the gesture as a scroll.
+   Without this, a touch drag fires pointerdown and then immediately
+   pointercancel as the page takes over — which is exactly why dragging worked
+   with a mouse and only tapping worked on a phone. */
+.edge-tab {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

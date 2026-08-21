@@ -9,13 +9,19 @@
 
 import { mountGrid } from './feed/grid.js';
 import { createLightbox } from './feed/lightbox.js';
+import { releaseHead } from './feed/player.js';
 import { mountServicesShell } from './services/shell.js';
 import { mountAccount } from './ui/account.js';
-import { initAuth } from './core/auth.js';
+import { initAuth, stashReferral } from './core/auth.js';
 import { mountStudio } from './studio/studio.js';
 import { listListings } from './data/source.js';
 
 function boot() {
+  /* Before anything else: an invite link lands on a signed-out visitor, and the
+     Google round trip would take `?ref=` with it. Stash it now, spend it after
+     they have an account. */
+  stashReferral();
+
   const gridRoot = document.getElementById('grid');
   const frame = document.getElementById('frame');
   if (!gridRoot || !frame) return;
@@ -23,6 +29,11 @@ function boot() {
   const lightbox = createLightbox(frame);
 
   function openListing(listing) {
+    // Hand the decoder over. The grid's shared video would otherwise keep
+    // streaming behind the backdrop — invisible, but still costing a decoder,
+    // battery and the user's data while they read the specs.
+    releaseHead();
+
     lightbox.open(listing, {
       onContact: (l) => {
         // Lead tracking and WhatsApp hand-off land with the marketplace phase.
@@ -93,7 +104,11 @@ function boot() {
   document.querySelector('[data-tab="sell"]')
     ?.addEventListener('click', () => studio.open());
 
-  window.addEventListener('listing:published', () => location.reload());
+  // The studio shows its own success screen, so a reload here would wipe it and
+  // make a working publish look like the listing vanished.
+  window.addEventListener('listing:published', () => {
+    document.dispatchEvent(new CustomEvent('feed:refresh'));
+  });
 
   initAuth().catch((err) => console.error('auth init failed:', err));
 

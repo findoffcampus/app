@@ -81,6 +81,9 @@ function fromRow(r) {
     condition: r.condition ? r.condition.replace('_', '-') : null,
     area: r.area,
     seller: r.profiles?.display_name ?? 'Seller',
+    description: r.description ?? null,
+    specs: Array.isArray(r.specs) ? r.specs : [],
+    specsReviewed: !!r.specs_reviewed,
     sellerId: r.seller_id,
     verified: r.profiles?.verified ?? false,
     tags: r.tags ?? [],
@@ -93,17 +96,19 @@ function fromRow(r) {
     createdAt: Date.parse(r.created_at),
     cardSize: r.card_size,
     hasPoster: r.has_poster,
-    hasSprite: r.has_sprite,
-    spriteFrames: r.sprite_frames,
     media: { provider: r.media_provider, id: r.media_id },
   };
 }
 
 const LISTING_COLUMNS =
   'id,seller_id,category,title,price,price_unit,condition,area,tags,' +
-  'media_provider,media_id,card_size,has_poster,has_sprite,sprite_frames,' +
+  'media_provider,media_id,card_size,has_poster,' +
   'status,bumped_until,view_count,lead_count,like_count,' +
-  'created_at,expires_at,profiles(display_name,verified)';
+    // The FK must be named: PostgREST finds more than one path from listings to
+  // profiles (seller_id directly, and again through credit_ledger) and refuses
+  // to guess.
+  'created_at,expires_at,description,specs,specs_reviewed,' +
+  'profiles!listings_seller_id_fkey(display_name,verified)';
 
 async function supabaseSource() {
   const rows = await select('listings', {

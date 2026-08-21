@@ -13,7 +13,7 @@ export const CONFIG = {
    *                the new Supabase project exists.
    *   'supabase' — the live backend. Switch here once credentials land.
    */
-  dataSource: 'fixtures',
+  dataSource: 'supabase',
 
   supabase: {
     url: 'https://beiabzyzfazbvsnmwpaa.supabase.co',

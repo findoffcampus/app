@@ -9,14 +9,21 @@
 
 import { createRouter } from './router.js';
 import { homeView } from './views/home.js';
-import { aggregateView, cgpaView, placeholderView } from './views/calculators.js';
+import { aggregateView, cgpaView } from './views/calculators.js';
+import { pollView } from './views/poll.js';
+import { quizView } from './views/quiz.js';
+import { swapView, referView } from './views/wallet.js';
+import { guideView } from './views/guide.js';
 
 const TITLES = {
   home: 'Student tools',
   aggregate: 'Aggregate calculator',
   cgpa: 'CGPA calculator',
-  challenge: 'Daily challenge',
-  leaderboard: 'Leaderboard',
+  poll: 'Campus poll',
+  quiz: 'Daily challenge',
+  swap: 'Swap coins',
+  refer: 'Refer a friend',
+  guide: 'How this works',
 };
 
 export function mountServicesApp(container, { onRequestClose } = {}) {
@@ -50,30 +57,19 @@ export function mountServicesApp(container, { onRequestClose } = {}) {
   const titleEl = container.querySelector('[data-title]');
   const subEl = container.querySelector('[data-sub]');
 
-  // Placeholder until the Supabase tables and question bank exist. Shown as
-  // "not loaded" rather than dressed up with invented numbers.
-  const state = {
-    streak: 0,
-    coins: 0,
-    completedToday: false,
-    today: { day: null, subject: null, questions: null, minutes: null },
-  };
-
+  /* There is no local copy of the user's coins or streak here any more.
+     Every screen that needs them asks the server, because those numbers decide
+     what someone can cash out and a stale cache is the thing that makes a
+     wallet look wrong. */
   const views = {
-    home: (ctx) => homeView({ ...ctx, state }),
+    home: homeView,
     aggregate: aggregateView,
     cgpa: cgpaView,
-
-    challenge: () => placeholderView({
-      title: 'Daily challenge',
-      body: 'Enter the code for the day to start. The quiz engine is built — this screen '
-          + 'wires up once the question bank and daily codes are in Supabase.',
-    }),
-
-    leaderboard: () => placeholderView({
-      title: 'Leaderboard',
-      body: 'Rankings appear here once quiz results are being recorded.',
-    }),
+    poll: pollView,
+    quiz: quizView,
+    swap: swapView,
+    refer: referView,
+    guide: guideView,
   };
 
   const router = createRouter({ mount, views });

@@ -351,3 +351,190 @@ error. `captureRedirect()` now logs the exact origin to allow-list.
 
 For phone testing the dev server must bind `0.0.0.0`, not `127.0.0.1` — on a phone,
 127.0.0.1 is the phone itself.
+
+## Studio flow, second pass
+
+Reordered on the owner's suggestion, and it is better:
+
+**size → record (with a framing guide) → tap a sharp frame → details**
+
+Choosing the card first means the viewfinder can show exactly what the card will
+keep, so the seller composes for it while filming. That removed the need for a crop
+step and the focus slider entirely.
+
+The cover slider is gone. Scrubbing a clip with a range input on a phone is fiddly and
+usually lands on a blurred frame mid-pan. Instead `candidateFrames()` samples twelve
+points, scores each for sharpness, and offers the best few spread across the clip —
+one tap, and every option is already worth using.
+
+**Sharpness is gradient energy**: sum the luma difference between neighbouring pixels.
+Blur means gentle transitions and a low score; crisp edges score high. Runs on a 64px
+probe canvas, ~2.2s for a whole clip on a laptop.
+
+### A bug that testing caught and reading would not
+
+The first version returned `NaN` for every score, so it silently degraded to "evenly
+spaced frames" while looking like it worked. The loop stopped one pixel short of each
+edge but each sample reads **two** pixels right and **two** rows down, so it indexed
+past the pixel array — `undefined` in arithmetic gives `NaN`, and one `NaN` poisons the
+sum. Bounds must be `h - 2` / `w - 2`.
+
+## Local testing works — the earlier claim was wrong
+
+`localhost` **is** a secure context, so `getUserMedia` works at `http://localhost:5555`
+with a laptop webcam. Only a LAN IP on a phone fails. There is no need to push to
+Vercel to test capture.
+
+Headless with a synthetic camera, for automated checks:
+
+```
+chrome --headless=new --disable-gpu \
+  --use-fake-device-for-media-stream --use-fake-ui-for-media-stream \
+  --autoplay-policy=no-user-gesture-required http://localhost:5555/...
+```
+
+Note: `--virtual-time-budget` starves the media pipeline — video decode and seeking
+never complete under it. Use real time for anything touching video.
+
+## Gemini: thinking tokens come out of maxOutputTokens
+
+`gemini-3.6-flash` reasons before answering, and that reasoning is charged against
+`maxOutputTokens` — not counted separately. Measured on a real listing:
+
+| | tokens |
+|---|---|
+| thinking | 614 |
+| actual answer | 53 |
+
+With `maxOutputTokens: 500` the model spent everything thinking, emitted `{"` and
+stopped. `finishReason` was `MAX_TOKENS`, but because the code only tried to parse the
+text it surfaced as "unreadable result" — a truncation wearing a parse error's clothes,
+which cost several rounds to identify.
+
+Budget is now 2048, and `MAX_TOKENS` is reported as truncation in its own right.
+`thinkingConfig: { thinkingBudget: 0 }` is **rejected** by this model with a 400, so
+thinking cannot simply be switched off; it has to be budgeted for.
+
+Also worth knowing: `gemini-2.0-flash` is retired. The model list endpoint
+(`/v1beta/models?key=`) is the authority on what a key can actually call — Google's
+404 message suggests a replacement that may or may not exist for you.
+
+### Diagnosis notes
+
+- Errors from an upstream API must be passed through, not summarised. Every round of
+  this bug was lost to a message that hid the actionable part.
+- `scripts/check-gemini.sh` lists callable models and dumps a raw reply.
+- An env var written as `Gemini API Key = value` is not an env var. Names take no
+  spaces; the file parsed but the key was invisible to every consumer.
+
+## A grid row sizes to its content unless you stop it
+
+Three separate bugs in this codebase have now had the same cause, so it is worth
+stating once: **an `auto` (or default) grid row grows to fit its content, even when the
+container has a fixed height.** The content wins; the box overflows.
+
+1. `.grid` — tiles were `position: absolute` inside, so rows measured zero and cards
+   piled on top of each other.
+2. `.app` — `grid-template-rows: auto 1fr` with a `display: none` window bar. The
+   hidden child left the grid, the frame inherited the `auto` row, and the shell sized
+   to its content. Invisible until the feed was short enough not to fill the screen.
+3. `.studio` — an implicit `auto` row grew to **1072px inside a 780px box**. The sheet
+   overflowed, its body never became a scroll container, and the footer was laid out
+   200px below the window. The Publish button was rendered and positioned correctly
+   within a sheet that was itself the wrong size — no amount of scrolling could reach
+   it.
+
+The fix in every case is the same shape: **`minmax(0, 1fr)`, not `1fr` or `auto`.** The
+zero minimum is the part that matters — it permits the row to be smaller than its
+content, which is what forces the inner element to scroll instead of grow.
+
+Corollary: prefer flex for a shell whose children may be hidden at some breakpoints.
+Flex redistributes when a child disappears; grid re-assigns rows and silently changes
+which child lands where.
+
+### Diagnosing this class of bug
+
+Screenshots show the symptom; only measurement shows the cause. Dump
+`getBoundingClientRect()` and `getComputedStyle().gridTemplateRows` for the whole
+chain. The giveaway is a row larger than the element that holds it:
+
+```
+.studio    h=780   rows=1072px      <- row exceeds its own box
+.st-sheet  h=1072  rows=52px 947px 73px
+.st-foot   top=1083                 <- below a frame ending at 864
+```
+
+Two process notes, both learned the hard way here: measure the FAILING case, not a
+simplified one (a reduced harness fit inside the box and passed, hiding the bug); and
+cache-bust stylesheets in test harnesses, or a "fix" gets verified against the old CSS.
+
+---
+
+## Sprites removed; the real clip warmed instead
+
+The animated sprite sheet is gone. Tiles now show one cover frame, and the
+grid downloads the opening of the clips the user is most likely to play.
+
+### Measured, on our own four listings
+
+| asset | measured |
+|---|---|
+| cover frame (`poster.webp`, ours) | **2.7 – 7.4 KB**, mean 5.3 KB |
+| sprite sheet, 30 frames (deleted) | 12.8 – 61.1 KB, mean 38.3 KB |
+| Bunny `thumbnail.jpg` (fallback) | 14.3 – 20.2 KB, mean 17.7 KB |
+| HLS segment 0, 240p — **4 seconds of real video** | 79 – 103 KB |
+| HLS segment 0, 360p | 202 KB |
+| HLS segment 0, 480p | 299 KB |
+| whole 20s clip at the 480p cap (500 kbps measured) | ~1,250 KB |
+
+Bunny cuts 4-second segments. Playback begins when segment 0 lands, so
+"instant" costs one segment, not half a file.
+
+### Per screen of six tiles
+
+Warmed openings measure 79–103 KB; 90 KB is used below as the mean.
+
+| | bytes | clips ready to play |
+|---|---|---|
+| before — 6 posters + 6 sprites | 262 KB | 0 |
+| now, on 2G or Data Saver — posters only | **32 KB** | 0 |
+| now, on 3G — 6 posters + 2 warmed | **212 KB** | 2 |
+| now, on 4G — 6 posters + 4 warmed | 392 KB | 4 |
+| rejected — 6 posters + 50% of each clip | 3,782 KB | 6 |
+
+The budget is set from `navigator.connection`, so the worse the connection the
+less is spent speculatively. On 2G the grid also stops auto-playing the centre
+tile: refusing to spend 90 KB warming while streaming 25 KB/s indefinitely
+would be incoherent, and five minutes of browsing at that rate is 7 MB of
+someone's bundle spent on video they never chose.
+
+### Time from "play this" to first frame buffered — wall clock
+
+| | |
+|---|---|
+| cold, new `Hls()` per tile (what shipped before) | **1529 ms** |
+| warmed, new `Hls()` per tile | 96 ms |
+| warmed, one `Hls()` reused across tiles | **11 ms** |
+
+Warming removes the download; reusing the player removes the ~90 ms of MSE and
+SourceBuffer setup that is left. Both were needed. The grid therefore owns
+exactly one `<video>` and one hls.js instance and moves that element into
+whichever tile is playing — which also makes the one-decoder rule structural
+rather than a convention, and drops a forty-tile feed from forty `<video>`
+elements to one.
+
+Cursor dwell went 300 ms → 90 ms, since the wait no longer hides a download.
+
+### Also fixed
+
+- The lightbox rendered four hardcoded rows and silently dropped
+  `listings.specs` — the table the seller built and approved in the studio. It
+  now renders the seller's own sentence and the full table.
+- `.lb-body` hides its scrollbar, so a table longer than the card looked like it
+  simply stopped. Added a bottom fade that clears at the end of the scroll.
+- The Magic Cursor floated over the lightbox and the compose sheet.
+- On touch the puck parked at a fixed corner while a different tile played. It
+  now parks on whichever tile the spotlight chose.
+
+`0008_drop_sprites.sql` drops `has_sprite` and `sprite_frames`; the four
+`sprite.webp` objects were deleted from storage.

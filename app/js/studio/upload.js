@@ -19,7 +19,7 @@ import { tusUpload } from './tus.js';
 
 const FN_BASE = `${CONFIG.supabase.url}/functions/v1`;
 
-async function callFunction(name, body) {
+export async function callFunction(name, body) {
   const session = currentSession();
 
   const res = await fetch(`${FN_BASE}/${name}`, {
@@ -34,9 +34,22 @@ async function callFunction(name, body) {
 
   if (!res.ok) {
     const text = await res.text();
-    if (res.status === 404) {
-      throw new Error('Upload service is not deployed yet (create-upload).');
+
+    // Keep the server's own words: a retired model id or a quota message is
+    // the actionable part, and swallowing it cost three debugging rounds.
+    try {
+      const body = JSON.parse(text);
+      const detail = body.detail ?? body.raw ?? body.message;
+      if (body.error) {
+        throw new Error(detail ? `${body.error}: ${String(detail).slice(0, 160)}` : body.error);
+      }
+    } catch (parsed) {
+      if (parsed instanceof Error && parsed.message) throw parsed;
     }
+
+    if (res.status === 404) throw new Error(`Service not deployed: ${name}`);
+    if (res.status === 503) throw new Error('AI is not configured yet.');
+    if (res.status === 429) throw new Error('Daily AI limit reached — add details by hand.');
     throw new Error(text || `Upload service failed (${res.status})`);
   }
 
@@ -45,14 +58,18 @@ async function callFunction(name, body) {
 
 /**
  * @param {{clip: {blob: Blob, mime: string}, poster: {blob: Blob},
- *          sprite: {blob: Blob, frames: number}, draft: object, user: object}} args
+ *          draft: object, user: object}} args
  */
-export async function uploadListing({ clip, poster, sprite, draft, user, onProgress }) {
+export async function uploadListing({ clip, poster, draft, user, onProgress, onStage }) {
   if (!user) throw new Error('Sign in to publish.');
+
+  if (!clip?.blob?.size) throw new Error('That clip is empty. Record it again.');
 
   // 1. Ask the server for a signed, single-use upload target. It creates the
   //    Bunny video with the secret key and returns a signature scoped to that
   //    one video — the key itself never reaches the browser.
+  onStage?.('Getting a slot for your video…');
+
   const { videoId, tus } = await callFunction('create-upload', {
     title: draft.title,
     contentType: clip.mime,
@@ -60,6 +77,8 @@ export async function uploadListing({ clip, poster, sprite, draft, user, onProgr
 
   // 2. Video first, resumably. It is the big one and the most likely to fail,
   //    so nothing else happens until it has landed.
+  onStage?.('Uploading your video…');
+
   await tusUpload({
     endpoint: tus.endpoint,
     headers: tus.headers,
@@ -68,24 +87,35 @@ export async function uploadListing({ clip, poster, sprite, draft, user, onProgr
     onProgress,
   });
 
+  // Bunny accepts the bytes and encodes afterwards, so a clean upload is not
+  // proof of a usable video. Confirm before charging anyone or writing a row:
+  // two earlier listings pointed at videos Bunny had already marked failed.
+  onStage?.('Checking the video encoded…');
+
+  const check = await callFunction('check-video', { videoId });
+  if (!check.ok) {
+    throw new Error(check.reason ?? 'The video did not upload properly. Try again.');
+  }
+
   // 3. Then the images we cut on the device. Small, quick, and the grid cannot
   //    render without them — but if they fail the video is already safe, so the
   //    listing degrades to a plain poster rather than being lost.
+  onStage?.('Saving your cover image…');
+
   const base = `${user.id}/${videoId}`;
   let hasPoster = false;
-  let hasSprite = false;
 
   try {
     await uploadObject('listing-media', `${base}/poster.webp`, poster.blob, 'image/webp');
     hasPoster = true;
-    await uploadObject('listing-media', `${base}/sprite.webp`, sprite.blob, 'image/webp');
-    hasSprite = true;
   } catch (e) {
-    console.warn('listing images did not store:', e.message);
+    console.warn('cover image did not store:', e.message);
   }
 
   // 4. Only now does it cost anything. A failed upload must never leave a
   //    seller charged for a listing that does not exist.
+  onStage?.('Publishing…');
+
   const priceKey = `listing_${draft.size}`;
   await rpc('spend_credits', { price_key: priceKey, p_reason: 'listing' });
 
@@ -95,15 +125,16 @@ export async function uploadListing({ clip, poster, sprite, draft, user, onProgr
     title: draft.title.trim(),
     price: Number(draft.price),
     price_unit: 'item',
-    condition: draft.condition,
+    condition: draft.condition || null,
     area: draft.area?.trim() || null,
     tags: [],
+    description: draft.description?.trim() || null,
+    specs: draft.specs ?? [],
+    specs_reviewed: !!draft.specsReviewed,
     media_provider: 'bunny',
     media_id: videoId,
     card_size: draft.size,
     has_poster: hasPoster,
-    has_sprite: hasSprite,
-    sprite_frames: hasSprite ? (sprite?.frames ?? 0) : 0,
     status: 'available',
   }]);
 
