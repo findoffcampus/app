@@ -24,26 +24,12 @@
 import { select, insert, update, remove } from '../../app/js/core/supabase.js';
 import { callFunction } from '../../app/js/studio/upload.js';
 import { tusUpload } from '../../app/js/studio/tus.js';
+import { transcodeForFeed, MAX_SECONDS, OUT_WIDTH, OUT_HEIGHT } from './transcode.js';
 import { act, refreshOverview, toast } from './admin.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
-
-/** Sellers are capped at 20s by the recorder; partners get the same. */
-const MAX_PARTNER_SECONDS = 20;
-
-/** Read a local file's duration without uploading it. */
-function durationOf(file) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const v = document.createElement('video');
-    v.preload = 'metadata';
-    v.onloadedmetadata = () => { URL.revokeObjectURL(url); resolve(v.duration); };
-    v.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable')); };
-    v.src = url;
-  });
-}
 
 export function mountPartners(host) {
   host.innerHTML = `
@@ -78,8 +64,20 @@ export function mountPartners(host) {
         <input class="ad-input" name="weight" type="number" min="1" max="10" value="1">
       </label>
 
-      <label class="ad-label">Video <span>up to ${MAX_PARTNER_SECONDS} seconds</span>
+      <label class="ad-label">Video
+        <span>any file — trimmed to ${MAX_SECONDS}s, cropped to portrait, sound removed</span>
         <input class="ad-input" name="video" type="file" accept="video/*" required>
+      </label>
+
+      <!-- The escape hatch. Re-encoding needs the browser to be able to DECODE
+           the file, and it cannot always (H.265 off an iPhone, mainly). Being
+           unable to add a partner at all is worse than uploading one unshaped
+           video, but the default is off and it says what it costs. -->
+      <label class="ad-check">
+        <input type="checkbox" name="raw">
+        <span>Upload as-is if re-encoding fails
+          <em>keeps original length, size and sound — only use if you have to</em>
+        </span>
       </label>
 
       <p class="ad-note" data-stage hidden></p>
@@ -164,22 +162,6 @@ export function mountPartners(host) {
 
     if (!file || !file.size) { toast('Choose a video first', true); return; }
 
-    /* The same ceiling a seller's clip gets.
-       A two-minute advert in a feed of twenty-second clips is a different
-       product in the same slot, and users learn to scroll past the shape of it
-       within a day — which makes the slot worth less to the partner, not more.
-       Checked here because the admin uploads a FILE and so never passes
-       through capture.js, where the seller-side limit lives. */
-    const seconds = await durationOf(file).catch(() => null);
-    if (seconds !== null && seconds > MAX_PARTNER_SECONDS + 0.5) {
-      toast(
-        `That clip is ${Math.round(seconds)}s. Partner videos are capped at `
-        + `${MAX_PARTNER_SECONDS}s, the same as a seller's.`,
-        true,
-      );
-      return;
-    }
-
     const stage = host.querySelector('[data-stage]');
     const save = host.querySelector('[data-save]');
     const say = (m) => { stage.hidden = false; stage.textContent = m; };
@@ -187,20 +169,44 @@ export function mountPartners(host) {
     save.disabled = true;
 
     try {
+      /* Re-encode first.
+         A partner hands us a finished advert — any length, any resolution,
+         with a soundtrack. A seller's clip is constrained at the camera and
+         this is the only equivalent for a file: it is played through a canvas
+         and re-recorded to the same 20s / 720x1280 / 1.2Mbps / no-audio shape,
+         so a partner card cannot be heavier or louder than the listings around
+         it. Runs in real time, hence the progress. */
+      say('Preparing the video…');
+
+      let blob;
+      try {
+        const shaped = await transcodeForFeed(file, (f) => {
+          say(`Preparing the video… ${Math.round(f * 100)}%`);
+        });
+        blob = shaped.blob;
+        say(`Trimmed to ${Math.round(shaped.seconds)}s at `
+          + `${OUT_WIDTH}x${OUT_HEIGHT}, sound removed.`);
+      } catch (err) {
+        if (!data.get('raw')) throw err;
+        blob = file;
+        say(`Re-encode failed (${err.message}) — uploading the original unshaped.`);
+        toast('Uploaded as-is: not trimmed, not muted', true);
+      }
+
       // Same path a seller's video takes: the Bunny key stays in the Edge
       // Function and the browser only ever gets a scoped upload target.
       say('Creating the video slot…');
       const { videoId, tus } = await callFunction('create-upload', {
         title: `Partner — ${data.get('name')}`,
-        contentType: file.type || 'video/mp4',
+        contentType: blob.type || 'video/mp4',
       });
 
       say('Uploading…');
       await tusUpload({
         endpoint: tus.endpoint,
         headers: tus.headers,
-        blob: file,
-        metadata: { filetype: file.type || 'video/mp4', title: String(data.get('name')) },
+        blob,
+        metadata: { filetype: blob.type || 'video/mp4', title: String(data.get('name')) },
         onProgress: (p) => say(`Uploading… ${Math.round(p * 100)}%`),
       });
 

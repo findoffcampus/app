@@ -288,6 +288,17 @@ input[data-search] { flex: 1; min-width: 180px; }
 .ad-label span { color: var(--c-text-faint); }
 .ad-form-actions { display: flex; gap: var(--s-2); }
 
+.ad-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  font-size: var(--t-caption);
+  color: var(--c-text-muted);
+}
+
+.ad-check input { margin-top: 3px; flex: none; }
+.ad-check em { display: block; font-style: normal; color: var(--c-text-faint); }
+
 .ad-setting {
   padding-bottom: var(--s-3);
   border-bottom: var(--border-faint);

@@ -68,8 +68,27 @@ Deno.serve(async (req: Request) => {
 
   const user = await who.json();
   const email = String(user.email ?? '').toLowerCase();
+  const isStudent = email.endsWith('@student.oauife.edu.ng');
 
-  if (!email.endsWith('@student.oauife.edu.ng')) {
+  /* Admins upload partner videos, and an admin is not a student — the operator
+     account is an ordinary Gmail. The student rule exists to stop strangers
+     burning Bunny quota, not to stop the person who owns the library.
+     The role is read from `profiles` with the CALLER'S OWN token, so this
+     cannot be spoofed by a header: an ordinary user's token simply reads back
+     their own row and their own role. */
+  let isAdmin = false;
+  if (!isStudent) {
+    const prof = await fetch(
+      `${supabaseUrl}/rest/v1/profiles?id=eq.${user.id}&select=role&limit=1`,
+      { headers: { apikey: anonKey!, Authorization: `Bearer ${token}` } },
+    );
+    if (prof.ok) {
+      const rows = await prof.json().catch(() => []);
+      isAdmin = rows?.[0]?.role === 'admin';
+    }
+  }
+
+  if (!isStudent && !isAdmin) {
     return json({ error: 'listing needs a student address' }, 403);
   }
 
