@@ -4,11 +4,12 @@
  * Each is a full screen in the services stack rather than an accordion row —
  * they get the whole pane, so results have room to be read and the inputs are
  * comfortable on a phone.
+ *
+ * The OAU aggregate calculator outgrew this file and lives in `aggregate.js`.
  */
 
 import { h, on } from '../../ui/dom.js';
 import { computeCGPA, GRADE_POINTS } from '../tools/cgpa.js';
-import { computeAggregate, OLEVEL_GRADES, JAMB_MAX, WEIGHTS } from '../tools/aggregate.js';
 
 function options(list, selected) {
   return list
@@ -27,71 +28,6 @@ function resultCard({ value, label, rows = [], warning = null }) {
     </div>
     ${warning ? `<p class="note note-warn">${warning}</p>` : ''}
   `;
-}
-
-/* ------------------------------------------------------------ aggregate -- */
-
-export function aggregateView() {
-  const rows = Array.from({ length: 5 }, (_, i) => `
-    <div class="grade-row">
-      <input class="input" type="text" placeholder="Subject ${i + 1}" autocomplete="off" data-subject>
-      <select class="select" data-olevel aria-label="Grade ${i + 1}">${options(OLEVEL_GRADES, 'C6')}</select>
-    </div>`).join('');
-
-  const el = h(`
-    <div class="sv">
-      <div class="field">
-        <label for="jamb-score">JAMB / UTME score</label>
-        <input class="input" id="jamb-score" type="number" inputmode="numeric"
-               min="0" max="${JAMB_MAX}" placeholder="out of ${JAMB_MAX}" data-jamb autocomplete="off">
-      </div>
-
-      <div class="field">
-        <label>Best five O'level grades</label>
-        ${rows}
-      </div>
-
-      <div class="btn-row">
-        <button class="btn btn-primary" data-calc>Calculate</button>
-        <button class="btn btn-ghost" data-reset>Reset</button>
-      </div>
-
-      <div data-out></div>
-
-      <p class="note">
-        Weighting: JAMB ${WEIGHTS.jamb}% + O'level ${WEIGHTS.olevel}%. Universities revise this
-        most years — check the current OAU brochure before relying on it for a course choice.
-      </p>
-    </div>
-  `);
-
-  const out = el.querySelector('[data-out]');
-
-  const offCalc = on(el, 'click', '[data-calc]', () => {
-    const r = computeAggregate({
-      jambScore: el.querySelector('[data-jamb]').value,
-      olevelGrades: [...el.querySelectorAll('[data-olevel]')].map((s) => s.value),
-    });
-
-    out.innerHTML = r
-      ? resultCard({
-          value: r.aggregate,
-          label: 'Aggregate score',
-          rows: [
-            ['From JAMB', r.jambPart],
-            [`From O'level (${r.usedGrades.length} subjects)`, r.olevelPart],
-          ],
-          warning: r.warning,
-        })
-      : '<p class="note note-warn">Enter a valid JAMB score first.</p>';
-  });
-
-  const offReset = on(el, 'click', '[data-reset]', () => {
-    el.querySelectorAll('input').forEach((i) => { i.value = ''; });
-    out.innerHTML = '';
-  });
-
-  return { el, dispose: () => { offCalc(); offReset(); } };
 }
 
 /* ----------------------------------------------------------------- cgpa -- */

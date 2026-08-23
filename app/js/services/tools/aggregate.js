@@ -1,73 +1,176 @@
 /**
- * Post-UTME aggregate calculator.
+ * OAU admission aggregate — 50 : 40 : 10.
  *
  * ─────────────────────────────────────────────────────────────────────────────
- * IMPORTANT — the weighting below MUST be confirmed against the current OAU
- * admission brochure before this is shown to aspirants as authoritative.
- *
- * Universities revise the split between JAMB, O'level and Post-UTME most years,
- * and publishing a stale formula to people making course choices would be worse
- * than publishing nothing. The weights are isolated in WEIGHTS so a correction
- * is a one-line change, and the UI shows the breakdown so the basis is visible
- * rather than hidden behind a single number.
+ *   UTME       score out of 400, divided by 8          → up to 50 points
+ *   Post-UTME  raw screening score, already out of 40   → up to 40 points
+ *   O'level    five subjects as points, divided by 5    → up to 10 points
  * ─────────────────────────────────────────────────────────────────────────────
+ *
+ * Two things about this file matter more than the arithmetic.
+ *
+ * FIRST: the aggregate of somebody who has not sat Post-UTME yet is out of 60,
+ * not 100, and showing them "47.3" next to a cut-off of 72 is worse than saying
+ * nothing. `secured` is deliberately a different field from `aggregate`, and
+ * `aggregate` is null until a Post-UTME score exists. Callers cannot conflate
+ * the two by accident.
+ *
+ * SECOND: `postUtmeNeededFor()` is the inversion, and it is the number an
+ * aspirant days away from the exam actually wants — "you need 27 out of 40 to
+ * reach last year's cut-off". It is plain arithmetic on purpose. No model is
+ * consulted, so it works offline, instantly, and cannot invent a figure.
  */
 
 export const WEIGHTS = {
-  jamb: 50,     // % of the aggregate carried by the JAMB/UTME score
-  olevel: 50,   // % carried by O'level grades
+  jamb: 50,       // max points carried by the UTME score
+  postUtme: 40,   // max points carried by the Post-UTME screening score
+  olevel: 10,     // max points carried by the five O'level subjects
 };
 
 export const JAMB_MAX = 400;
+export const POST_UTME_MAX = 40;
+export const SUBJECT_COUNT = 5;
 
-/** O'level grade values, best five relevant subjects. */
+/** OAU's absolute floor. Nobody is admitted below this aggregate. */
+export const AGGREGATE_FLOOR = 50;
+
+/**
+ * O'level grade values. D7 and below are not a low score — they are a
+ * disqualification, since OAU requires a minimum of C6 in all five subjects.
+ * They are held here as null rather than 0 so the caller has to decide what to
+ * say about them instead of quietly averaging a zero in.
+ */
 export const OLEVEL_POINTS = {
   A1: 10, B2: 9, B3: 8, C4: 7, C5: 6, C6: 5,
-  D7: 0, E8: 0, F9: 0,
+  D7: null, E8: null, F9: null,
 };
 
 export const OLEVEL_GRADES = Object.keys(OLEVEL_POINTS);
+export const PASSING_GRADES = OLEVEL_GRADES.filter((g) => OLEVEL_POINTS[g] !== null);
 
-const SUBJECT_COUNT = 5;
-const OLEVEL_MAX = OLEVEL_POINTS.A1 * SUBJECT_COUNT;   // 50
+const round2 = (n) => Math.round(n * 100) / 100;
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+/* ------------------------------------------------------------- the parts -- */
+
+/** UTME score out of 400 → up to 50 points. */
+export function jambPoints(score) {
+  const n = Number(score);
+  if (!Number.isFinite(n) || n < 0 || n > JAMB_MAX) return null;
+  return round2(n / (JAMB_MAX / WEIGHTS.jamb));   // ÷ 8
+}
+
+/** Post-UTME score, already out of 40, carried across unchanged. */
+export function postUtmePoints(score) {
+  if (score === null || score === undefined || score === '') return null;
+  const n = Number(score);
+  if (!Number.isFinite(n) || n < 0 || n > POST_UTME_MAX) return null;
+  return round2(n);
+}
 
 /**
- * @param {{jambScore: number, olevelGrades: string[]}} input
- *        olevelGrades: up to five grades, e.g. ['A1','B2','B3','C4','C5']
- * @returns {{aggregate: number, jambPart: number, olevelPart: number,
- *            usedGrades: string[], warning: string|null}|null}
+ * Five O'level grades → up to 10 points.
+ *
+ * @param {string[]} grades exactly five grades, in slot order
+ * @returns {{points: number|null, sum: number, failing: number[], filled: number}}
+ *          `failing` holds the slot indexes graded below C6, so the caller can
+ *          mark the offending row rather than printing a vague warning.
  */
-export function computeAggregate({ jambScore, olevelGrades = [] }) {
-  const jamb = Number(jambScore);
+export function olevelPoints(grades = []) {
+  const failing = [];
+  let sum = 0;
+  let filled = 0;
 
-  if (!Number.isFinite(jamb) || jamb < 0 || jamb > JAMB_MAX) return null;
+  grades.forEach((g, i) => {
+    const key = String(g ?? '').toUpperCase();
+    if (!(key in OLEVEL_POINTS)) return;
+    filled += 1;
+    if (OLEVEL_POINTS[key] === null) failing.push(i);
+    else sum += OLEVEL_POINTS[key];
+  });
 
-  // Best five count; anything beyond that is ignored rather than penalised.
-  const ranked = olevelGrades
-    .map((g) => String(g).toUpperCase())
-    .filter((g) => g in OLEVEL_POINTS)
-    .sort((a, b) => OLEVEL_POINTS[b] - OLEVEL_POINTS[a]);
+  const complete = filled === SUBJECT_COUNT && failing.length === 0;
+  return {
+    points: complete ? round2(sum / SUBJECT_COUNT) : null,
+    sum,
+    failing,
+    filled,
+  };
+}
 
-  const used = ranked.slice(0, SUBJECT_COUNT);
-  const olevelRaw = used.reduce((sum, g) => sum + OLEVEL_POINTS[g], 0);
+/* -------------------------------------------------------------- the whole -- */
 
-  const jambPart = (jamb / JAMB_MAX) * WEIGHTS.jamb;
-  const olevelPart = (olevelRaw / OLEVEL_MAX) * WEIGHTS.olevel;
+/**
+ * @param {{jamb: number|string, postUtme: number|string|null, grades: string[]}} input
+ * @returns {{
+ *   ok: boolean,
+ *   jamb: number|null, postUtme: number|null, olevel: number|null,
+ *   secured: number|null,      // what is already banked, out of 60
+ *   aggregate: number|null,    // the full figure, null until Post-UTME exists
+ *   ceiling: number|null,      // best still reachable with a perfect Post-UTME
+ *   failing: number[], problems: string[]
+ * }}
+ */
+export function computeAggregate({ jamb, postUtme = null, grades = [] }) {
+  const j = jambPoints(jamb);
+  const o = olevelPoints(grades);
+  const p = postUtmePoints(postUtme);
 
-  let warning = null;
-  if (used.length < SUBJECT_COUNT) {
-    warning = `Only ${used.length} of ${SUBJECT_COUNT} subjects entered — `
-            + 'your real aggregate will be higher once the rest are added.';
+  const problems = [];
+  if (j === null) problems.push(`Enter a UTME score between 0 and ${JAMB_MAX}.`);
+  if (o.failing.length) {
+    problems.push('A grade below C6 does not meet OAU’s minimum — those subjects '
+                + 'cannot be counted.');
+  } else if (o.filled < SUBJECT_COUNT) {
+    problems.push(`Choose all ${SUBJECT_COUNT} O’level subjects and grades.`);
   }
-  if (used.some((g) => OLEVEL_POINTS[g] === 0)) {
-    warning = 'A grade below C6 usually does not count towards admission.';
+  if (postUtme !== null && postUtme !== '' && p === null) {
+    problems.push(`Post-UTME is scored out of ${POST_UTME_MAX}.`);
   }
+
+  const ok = j !== null && o.points !== null;
+  const secured = ok ? round2(j + o.points) : null;
 
   return {
-    aggregate: Math.round((jambPart + olevelPart) * 100) / 100,
-    jambPart: Math.round(jambPart * 100) / 100,
-    olevelPart: Math.round(olevelPart * 100) / 100,
-    usedGrades: used,
-    warning,
+    ok,
+    jamb: j,
+    postUtme: p,
+    olevel: o.points,
+    secured,
+    aggregate: ok && p !== null ? round2(secured + p) : null,
+    ceiling: ok ? round2(secured + WEIGHTS.postUtme) : null,
+    failing: o.failing,
+    problems,
   };
+}
+
+/* ------------------------------------------------------------- inversion -- */
+
+/**
+ * How many Post-UTME marks are still needed to reach `target`.
+ *
+ * @returns {{needed: number, status: 'already'|'reachable'|'impossible'}}
+ *   already      the target is met on UTME and O'level alone
+ *   reachable    `needed` marks out of 40 will do it
+ *   impossible   even a perfect 40 falls short
+ */
+export function postUtmeNeededFor(secured, target) {
+  if (secured === null || !Number.isFinite(target)) {
+    return { needed: NaN, status: 'impossible' };
+  }
+
+  const gap = round2(target - secured);
+  if (gap <= 0) return { needed: 0, status: 'already' };
+  if (gap > WEIGHTS.postUtme) return { needed: gap, status: 'impossible' };
+
+  // Ceil to a whole mark: needing 26.4 means you must actually score 27.
+  return { needed: Math.ceil(gap), status: 'reachable' };
+}
+
+/**
+ * The aggregate for a hypothetical Post-UTME score — what the slider reads out.
+ */
+export function aggregateWith(secured, postUtmeScore) {
+  if (secured === null) return null;
+  return round2(secured + clamp(Number(postUtmeScore) || 0, 0, POST_UTME_MAX));
 }

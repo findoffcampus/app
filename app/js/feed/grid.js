@@ -39,6 +39,11 @@ import { resolveMedia, ownMedia } from '../core/media.js';
 import { warmListings, warmNow, conserveData } from './warm.js';
 import { playIn, releaseHead } from './player.js';
 import { mountViewCounter } from './views.js';
+import { topCategories } from '../data/categories.js';
+import {
+  isSlot as isPartnerSlot, loadPartners, takePartner, partnerCard,
+  countImpression as countPartnerImpression, countClick as countPartnerClick,
+} from './partners.js';
 
 const NGN = new Intl.NumberFormat('en-NG');
 const HOLD_MS = 260;
@@ -75,18 +80,17 @@ const sizeFor = (i) => SIZE_CYCLE[i % SIZE_CYCLE.length];
  * is instant rather than a wait.
  */
 
-/* A student marketplace, not a property portal. Housing is one category. */
-const CATEGORIES = [
-  { id: null, label: 'All' },
-  { id: 'electronics', label: 'Electronics' },
-  { id: 'appliances', label: 'Appliances' },
-  { id: 'furniture', label: 'Furniture' },
-  { id: 'books', label: 'Books' },
-  { id: 'fashion', label: 'Fashion' },
-  { id: 'housing', label: 'Housing' },
-  { id: 'roommate', label: 'Roommates' },
-  { id: 'other', label: 'Other' },
-];
+/* The chip row is no longer a list in this file.
+ *
+ * A marketplace that sells anything cannot know its own categories in advance —
+ * sellers name them, and the ones with real volume behind them earn a chip.
+ * `topCategories()` asks the database for the current top N by active listings
+ * over the last fortnight, so the row reflects what students are actually
+ * trading this month rather than what seemed likely when this was written.
+ *
+ * "All" is prepended here because it is not a category, it is the absence of
+ * one. */
+const ALL_CHIP = { id: null, label: 'All' };
 
 const CONDITION_LABEL = { 'new': 'New', 'fairly-used': 'Fairly used', 'used': 'Used' };
 
@@ -165,7 +169,7 @@ function tileHTML(l, size) {
   `;
 }
 
-export function mountGrid(root, { onOpen } = {}) {
+export function mountGrid(root, { onOpen, statusHost = null } = {}) {
   let offset = 0;
   let loading = false;
   let exhausted = false;
@@ -214,13 +218,19 @@ export function mountGrid(root, { onOpen } = {}) {
      and the counts are seeded by how much supply each category actually has so
      day one is not alphabetical noise. One pill can be pinned to stay first. */
   async function renderChips() {
-    const all = await loadCatalogue();
-    const supply = {};
-    for (const l of all) supply[l.category] = (supply[l.category] ?? 0) + 1;
+    // What the platform says is popular right now...
+    const top = await topCategories({ limit: 10 });
 
+    // ...then this device's own tapping and searching reorders it, because the
+    // person who only ever buys textbooks should not have to scroll past nine
+    // other chips every time.
+    const supply = {};
+    for (const c of top) supply[c.slug] = Number(c.active_count) || 0;
+
+    const list = [ALL_CHIP, ...top.map((c) => ({ id: c.slug, label: c.label }))];
     const pin = pinnedFilter();
 
-    chips.innerHTML = rankFilters(CATEGORIES, supply).map((c) => `
+    chips.innerHTML = rankFilters(list, supply).map((c) => `
       <button class="chip${c.id === pin ? ' is-pinned' : ''}" data-cat="${c.id ?? ''}"
               aria-pressed="${c.id === category}">${esc(c.label)}</button>
     `).join('');
@@ -474,27 +484,52 @@ export function mountGrid(root, { onOpen } = {}) {
     tiles.push(tile);
   }
 
+  /* ------------------------------------------------------- partners -- */
+
+  /* A billboard counts as shown when it is actually on screen, exactly as a
+     listing view does. Counting at render time would bill partners for cards
+     nobody scrolled to, and the impression number is what we promise them. */
+  const partnerObserver = (() => {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        countPartnerImpression(e.target.dataset.partner);
+        io.unobserve(e.target);
+      }
+    }, { threshold: 0.5 });
+
+    return {
+      observe: (card) => io.observe(card),
+      disconnect: () => io.disconnect(),
+    };
+  })();
+
+  loadPartners();
+
   /* --------------------------------------------------------- search -- */
 
-  let statusEl = null;
+  /* The result count lives INSIDE the search bar, in space the bar already
+     occupies.
 
+     It used to be a <p> inserted before the grid, which put it in the same
+     column flex as the chips and the feed — so every keystroke that changed the
+     result count pushed the entire feed down or let it snap back up. Typing
+     "mattress" made the page jump eight times. A counter that reports on the
+     search has no business moving the thing being searched. */
   function showStatus(n) {
-    if (!statusEl) {
-      statusEl = document.createElement('p');
-      statusEl.className = 'search-status';
-      statusEl.setAttribute('role', 'status');
-    }
-    statusEl.textContent = n === 0
-      ? 'No matches'
-      : `${n} result${n === 1 ? '' : 's'} for “${query}”`;
-
-    // Outside the grid, like the chips. Anything placed INSIDE inherits the
-    // 8px masonry row unit, collapses, and gets covered by the first card.
-    if (statusEl.parentNode !== root.parentNode) root.before(statusEl);
+    if (!statusHost) return;
+    statusHost.hidden = false;
+    statusHost.textContent = n === 0 ? 'none' : String(n);
+    statusHost.classList.toggle('is-empty', n === 0);
+    statusHost.setAttribute('aria-label',
+      n === 0 ? `No matches for ${query}` : `${n} result${n === 1 ? '' : 's'} for ${query}`);
   }
 
   function clearStatus() {
-    statusEl?.remove();
+    if (!statusHost) return;
+    statusHost.hidden = true;
+    statusHost.textContent = '';
+    statusHost.classList.remove('is-empty');
   }
 
   let recordTimer = null;
@@ -542,7 +577,6 @@ export function mountGrid(root, { onOpen } = {}) {
     geo.invalidate();
     offset = 0;
     exhausted = false;
-    statusEl = null;
     root.replaceChildren();
     root.scrollTop = 0;
     loadMore();
@@ -592,13 +626,30 @@ export function mountGrid(root, { onOpen } = {}) {
 
       const frag = document.createDocumentFragment();
       const pending = [];
+      const partnerTiles = [];
 
       const base = tiles.length;
       items.forEach((l, i) => {
+        /* The billboard. One slot at a fixed cadence, filled by whichever
+           partner is furthest behind on impressions. When nobody has signed up
+           `takePartner` returns null and the position is simply an ordinary
+           listing — an empty ad box is worse than no ad box. */
+        const position = base + i;
+        if (!query && isPartnerSlot(position)) {
+          const partner = takePartner();
+          if (partner) {
+            const box = document.createElement('div');
+            box.innerHTML = partnerCard(partner);
+            const card = box.firstElementChild;
+            frag.appendChild(card);
+            partnerTiles.push([card, partner]);
+          }
+        }
+
         const wrap = document.createElement('div');
         // The seller chose this size and paid for it. The positional cycle is
         // only a fallback for rows that predate the choice.
-        wrap.innerHTML = tileHTML(l, l.cardSize ?? sizeFor(base + i));
+        wrap.innerHTML = tileHTML(l, l.cardSize ?? sizeFor(position));
         const tile = wrap.firstElementChild;
         frag.appendChild(tile);
         pending.push([tile, l]);
@@ -606,6 +657,7 @@ export function mountGrid(root, { onOpen } = {}) {
 
       root.appendChild(frag);
       pending.forEach(([t, l]) => wire(t, l));
+      partnerTiles.forEach(([card, p]) => partnerObserver.observe(card, p));
       geo.invalidate();          // new rows exist; positions must be re-read once
 
       if (nextOffset === null) {
@@ -647,6 +699,13 @@ export function mountGrid(root, { onOpen } = {}) {
 
   root.addEventListener('click', (e) => {
     if (e.target.closest('[data-ask]')) ask.open();
+
+    /* The partner's own link. Counted but never intercepted — the anchor keeps
+       its normal behaviour so a long-press, middle-click or "open in new tab"
+       all still work, and a failed count must not cost the partner the tap
+       they are paying for. */
+    const cta = e.target.closest('[data-partner-cta]');
+    if (cta) countPartnerClick(cta.dataset.partnerCta);
   });
 
   cursor = mountCursor(root, {

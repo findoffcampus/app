@@ -1,0 +1,593 @@
+{
+  "College of Health Sciences": {
+    "Medicine and Surgery": {
+      "2024_2025": {
+        "merit": 82.475,
+        "catchment": { "Osun": 81.40, "Oyo": 80.962, "Ogun": 80.45, "Ondo": 80.775, "Ekiti": 80.475, "Lagos": 77.325 },
+        "elds": { "Ebonyi": 81.625, "Kogi": 79.30, "Benue": 76.20, "Kwara": 78.70 }
+      },
+      "2023_2024": {
+        "merit": 84.325,
+        "catchment": { "Osun": 83.20, "Ogun": 82.325, "Ekiti": 82.175, "Ondo": 82.175, "Oyo": 80.50, "Lagos": 75.75 },
+        "elds": { "Kwara": 77.575, "Kogi": 79.05, "Ebonyi": 75.10 }
+      }
+    },
+    "Dentistry": {
+      "2024_2025": {
+        "merit": 73.725,
+        "catchment": { "Osun": 67.60, "Oyo": 65.90, "Ogun": 71.80, "Ondo": 71.20, "Ekiti": 67.95, "Lagos": null },
+        "elds": { "Kwara": 66.825, "Kogi": 67.825 }
+      },
+      "2023_2024": {
+        "merit": 80.125,
+        "catchment": { "Osun": 76.125, "Ogun": 78.85, "Ekiti": 72.725, "Ondo": 76.45, "Oyo": 78.45, "Lagos": 75.25 },
+        "elds": { "Kwara": 71.35 }
+      }
+    },
+    "Nursing Science": {
+      "2024_2025": {
+        "merit": 77.354,
+        "catchment": { "Osun": 76.65, "Oyo": 75.40, "Ogun": 76.20, "Ondo": 74.625, "Ekiti": 75.825, "Lagos": 71.05 },
+        "elds": { "Kogi": 75.60, "Cross River": 74.15, "Kwara": 76.625, "Benue": 76.69 }
+      },
+      "2023_2024": {
+        "merit": 79.225,
+        "catchment": { "Osun": 77.525, "Ogun": 77.10, "Ekiti": 76.00, "Ondo": 76.55, "Oyo": 76.725, "Lagos": 74.25 },
+        "elds": { "Kogi": 70.20, "Cross-River": 70.90, "Kwara": 70.725, "Ebonyi": 73.225, "Benue": 70.775 }
+      }
+    },
+    "Medical Rehabilitation": {
+      "2024_2025": {
+        "merit": 72.575,
+        "catchment": { "Osun": 71.225, "Oyo": 70.825, "Ogun": 69.25, "Ondo": 71.125, "Ekiti": 69.525, "Lagos": 66.70 },
+        "elds": { "Kogi": 65.85, "Kwara": 66.575, "Plateau": 70.10, "Benue": 72.325 }
+      },
+      "2023_2024": {
+        "merit": 73.50,
+        "catchment": { "Osun": 73.025, "Ogun": 70.375, "Ekiti": 71.05, "Ondo": 69.65, "Oyo": 72.075, "Lagos": 67.90 },
+        "elds": { "Kogi": 70.775, "Kano": 72.525, "Kwara": 67.775, "Ebonyi": 71.10 }
+      }
+    },
+    "Human Nutrition and Dietetics": {
+      "2024_2025": {
+        "merit": 66.75,
+        "catchment": { "Osun": 65.70, "Oyo": 64.80, "Ogun": 60.50, "Ondo": 64.15, "Ekiti": 62.50, "Lagos": 60.355 },
+        "elds": { "Kwara": 61.154 }
+      },
+      "2023_2024": {
+        "merit": 63.925,
+        "catchment": { "Osun": 61.55, "Ogun": 52.70, "Ekiti": 58.525, "Ondo": 55.60, "Oyo": 59.825, "Lagos": 61.775 },
+        "elds": { "Kwara": 56.55, "Plateau": 57.00, "Kano": 53.675 }
+      }
+    }
+  },
+  "Faculty of Pharmacy": {
+    "Pharmacy": {
+      "2024_2025": {
+        "merit": 73.475,
+        "catchment": { "Osun": 70.675, "Oyo": 70.00, "Ogun": 69.775, "Ondo": 67.075, "Ekiti": 69.65, "Lagos": 61.525 },
+        "elds": { "Bauchi": 54.875, "Cross Rivers": 59.925, "Ebonyi": 57.075, "Kogi": 64.85, "Kwara": 63.025, "Niger": 68.175, "Plateau": 60.375 }
+      },
+      "2023_2024": {
+        "merit": 76.150,
+        "catchment": { "Ekiti": 72.075, "Lagos": 70.450, "Ogun": 73.900, "Ondo": 72.425, "Osun": 74.900, "Oyo": 73.900 },
+        "elds": { "Benue": 69.175, "Cross River": 69.325, "Ebonyi": 68.375, "Kaduna": 57.125, "Kogi": 69.625, "Kwara": 69.150 }
+      }
+    }
+  },
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  "Faculty of Social Sciences": {
+    "Demography & Social Statistics": {
+      "2024_2025": { "merit": 53.45, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 55.05, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Economics": {
+      "2024_2025": { "merit": 62.73, "catchment": { "Osun": 56.35, "Oyo": 57.75, "Ekiti": 54.15, "Ondo": 50.65, "Lagos": 54.15, "Ogun": 55.28 }, "elds": { "All": 51.80 } },
+      "2023_2024": { "merit": 65.63, "catchment": { "Osun": 63.00, "Oyo": 59.80, "Ekiti": 55.80, "Ondo": 53.33, "Lagos": 57.05, "Ogun": 61.43 }, "elds": { "All": 51.93 } }
+    },
+    "Entrepreneurship": {
+      "2024_2025": { "merit": 50.13, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.63, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Geography": {
+      "2024_2025": { "merit": 56.55, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 54.83, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Political Science": {
+      "2024_2025": { "merit": 64.53, "catchment": { "Osun": 63.35, "Oyo": 61.50, "Ekiti": 55.73, "Ondo": 56.30, "Lagos": 52.83, "Ogun": 60.80 }, "elds": { "All": 51.03 } },
+      "2023_2024": { "merit": 65.35, "catchment": { "Osun": 62.38, "Oyo": 62.93, "Ekiti": 58.35, "Ondo": 58.15, "Lagos": 64.15, "Ogun": 61.15 }, "elds": { "All": 54.50 } }
+    },
+    "Psychology": {
+      "2024_2025": { "merit": 62.20, "catchment": { "Osun": 55.65, "Oyo": 56.40, "Ekiti": 52.38, "Ondo": 56.75, "Lagos": 53.80, "Ogun": 55.28 }, "elds": { "All": 50.93 } },
+      "2023_2024": { "merit": 51.53, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Sociology & Anthropology": {
+      "2024_2025": { "merit": 55.43, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 52.53, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Mass Communication": {
+      "2024_2025": { "merit": 66.15, "catchment": { "Osun": 63.98, "Oyo": 63.90, "Ekiti": 58.15, "Ondo": 62.20, "Lagos": 51.93, "Ogun": 61.78 }, "elds": { "All": 54.68 } },
+      "2023_2024": { "merit": 69.18, "catchment": { "Osun": 67.98, "Oyo": 67.10, "Ekiti": 64.48, "Ondo": 65.50, "Lagos": 59.55, "Ogun": 67.30 }, "elds": { "All": 60.20 } }
+    },
+    "Film Production": {
+      "2024_2025": { "merit": 52.65, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 51.63, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Broadcast Journalism": {
+      "2024_2025": { "merit": 61.55, "catchment": { "Osun": 58.75, "Oyo": 57.35, "Ekiti": 54.45, "Ondo": 53.75, "Lagos": 50.53, "Ogun": 56.35 }, "elds": { "All": 54.48 } },
+      "2023_2024": { "merit": 53.18, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Information Science & Media Studies": {
+      "2024_2025": { "merit": 52.08, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 52.75, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 }, "elds": { "All": 50.00 } }
+    }
+  },
+
+
+
+
+
+
+
+
+
+  "Faculty of Law": {
+    "Law": {
+      "2024_2025": {
+        "merit": 76.075,
+        "catchment": { "Osun": 75.30, "Oyo": 74.75, "Ondo": 74.225, "Ogun": 74.90, "Ekiti": 74.10, "Lagos": 67.375 },
+        "elds": { "All": 70.175 }
+      },
+      "2023_2024": {
+        "merit": 75.325,
+        "catchment": { "Oyo": 73.95, "Osun": 74.725, "Ogun": 73.25, "Ondo": 73.775, "Ekiti": 73.00, "Lagos": 69.00 },
+        "elds": { "Benue": 73.325, "Cross-River": 59.30, "Ebonyi": 67.025, "Kwara": 73.80, "Kogi": 74.25, "Nassarawa": 56.425, "Plateau": 64.325, "Rivers": 64.325 }
+      }
+    }
+  },
+  "Faculty of Administration": {
+    "Management and Accounting": {
+      "2024_2025": {
+        "merit": 69.60,
+        "catchment": { "Osun": 67.725, "Oyo": 65.80, "Ekiti": 59.50, "Ondo": 60.375, "Lagos": 52.00, "Ogun": 65.575 },
+        "elds": { "All": 61.50 }
+      },
+      "2023_2024": {
+        "merit": 71.67,
+        "catchment": { "Ekiti": 68.57, "Oyo": 70.57, "Ogun": 69.37, "Osun": 70.57, "Ondo": 61.17, "Lagos": 63.37 },
+        "elds": { "All": 51.77 }
+      }
+    },
+    "Business Administration": {
+      "2024_2025": {
+        "merit": 62.40,
+        "catchment": { "Osun": 57.60, "Oyo": 54.825, "Ekiti": 50.00, "Ondo": 52.00, "Lagos": 53.00, "Ogun": 57.025 },
+        "elds": { "All": 54.00 }
+      },
+      "2023_2024": {
+        "merit": 65.50,
+        "catchment": { "Ekiti": 59.27, "Oyo": 62.00, "Ogun": 61.57, "Osun": 62.75, "Ondo": 56.52, "Lagos": 52.12 },
+        "elds": { "All": 51.57 }
+      }
+    },
+    "International Relations": {
+      "2024_2025": {
+        "merit": 52.65,
+        "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 },
+        "elds": { "All": 50.00 }
+      },
+      "2023_2024": {
+        "merit": 66.92,
+        "catchment": { "Ekiti": 58.15, "Oyo": 64.90, "Ogun": 64.83, "Osun": 63.35, "Ondo": 59.55, "Lagos": 54.68 },
+        "elds": { "All": 53.67 }
+      }
+    },
+    "Local Government and Development Studies": {
+      "2024_2025": {
+        "merit": 52.375,
+        "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 },
+        "elds": { "All": 50.00 }
+      },
+      "2023_2024": {
+        "merit": 60.00,
+        "catchment": { "Ekiti": 50.00, "Oyo": 50.00, "Ogun": 50.00, "Osun": 50.00, "Ondo": 50.00, "Lagos": 50.00 },
+        "elds": { "All": 50.00 }
+      }
+    },
+    "Public Administration": {
+      "2024_2025": {
+        "merit": 55.05,
+        "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ekiti": 50.00, "Ondo": 50.00, "Lagos": 50.00, "Ogun": 50.00 },
+        "elds": { "All": 50.00 }
+      },
+      "2023_2024": {
+        "merit": 55.72,
+        "catchment": { "Ekiti": 50.00, "Oyo": 53.82, "Ogun": 53.60, "Osun": 55.55, "Ondo": 53.77, "Lagos": 54.70 },
+        "elds": { "All": 50.00 }
+      }
+    }
+  },
+
+
+
+
+
+
+
+
+
+
+  
+
+  "Faculty of Environmental Design and Management": {
+    "Architecture": {
+      "2024_2025": null,
+      "2023_2024": { "merit": 67.45, "catchment": { "Osun": 65.775, "Oyo": 62.40, "Ondo": 62.05, "Ogun": 62.25, "Ekiti": 60.425, "Lagos": 63.05 }, "elds": { "All": 60.85 } }
+    },
+    "Building": {
+      "2024_2025": null,
+      "2023_2024": { "merit": 52.45, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Estate Management": {
+      "2024_2025": null,
+      "2023_2024": { "merit": 54.15, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Fine & Applied Arts": {
+      "2024_2025": null,
+      "2023_2024": { "merit": 60.45, "catchment": { "Osun": 56.25, "Oyo": 57.90, "Ondo": 55.625, "Ogun": 54.80, "Ekiti": 60.25, "Lagos": 50.00 }, "elds": { "All": 53.65 } }
+    },
+    "Quantity Surveying": {
+      "2024_2025": null,
+      "2023_2024": { "merit": 53.775, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Surveying & Geoinformatics": {
+      "2024_2025": null,
+      "2023_2024": { "merit": 55.025, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Urban & Regional Planning": {
+      "2024_2025": null,
+      "2023_2024": { "merit": 55.55, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    }
+  },
+
+  "Faculty of Arts": {
+    "Dramatic Arts": {
+      "2024_2025": { "merit": 62.03, "catchment": { "Osun": 59.40, "Oyo": 59.24, "Ondo": 56.45, "Ekiti": 51.93, "Ogun": 56.96, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 65.80, "catchment": { "Osun": 64.375, "Oyo": 61.925, "Ondo": 63.40, "Ekiti": 51.525, "Ogun": 62.85, "Lagos": 53.275 }, "elds": { "All": 50.00 } }
+    },
+    "English Language": {
+      "2024_2025": { "merit": 58.58, "catchment": { "Osun": 57.43, "Oyo": 57.85, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 54.50, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 64.825, "catchment": { "Osun": 63.225, "Oyo": 60.675, "Ondo": 56.325, "Ekiti": 56.45, "Ogun": 58.025, "Lagos": 59.325 }, "elds": { "All": 50.00 } }
+    },
+    "French": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 55.125, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "German": {
+      "2024_2025": { "merit": 61.78, "catchment": { "Osun": 60.88, "Oyo": 59.03, "Ondo": 55.30, "Ekiti": 50.00, "Ogun": 59.58, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 65.975, "catchment": { "Osun": 60.50, "Oyo": 61.45, "Ondo": 62.225, "Ekiti": 58.85, "Ogun": 59.60, "Lagos": 57.725 }, "elds": { "All": 50.00 } }
+    },
+    "Portuguese": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 53.375, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "History": {
+      "2024_2025": { "merit": 52.20, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 62.625, "catchment": { "Osun": 57.475, "Oyo": 54.20, "Ondo": 60.125, "Ekiti": 50.00, "Ogun": 61.325, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Linguistics": {
+      "2024_2025": { "merit": 57.10, "catchment": { "Osun": 53.60, "Oyo": 53.20, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 65.725, "catchment": { "Osun": 65.00, "Oyo": 63.70, "Ondo": 56.90, "Ekiti": 57.00, "Ogun": 58.55, "Lagos": 59.40 }, "elds": { "All": 50.00 } }
+    },
+    "Yoruba": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 54.275, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Music": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 51.125, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Philosophy": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 51.40, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Literature in English": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 53.975, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Religious Studies": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 62.05, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Ogun": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    }
+  },
+  "Faculty of Science": {
+    "Applied Geophysics": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Biochemistry": {
+      "2024_2025": { "merit": 56.00, "catchment": { "Osun": 51.625, "Oyo": 51.925, "Ondo": 52.85, "Ogun": 53.375, "Ekiti": 52.20, "Lagos": 50.00 }, "elds": { "All": 53.00 } },
+      "2023_2024": { "merit": 59.97, "catchment": { "Osun": 51.72, "Oyo": 51.55, "Ondo": 50.82, "Ogun": 52.30, "Ekiti": 55.15, "Lagos": 56.20 }, "elds": { "All": 51.62 } }
+    },
+    "Botany": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Chemistry": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Engineering Physics": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Geology": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Industrial Chemistry": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Mathematics": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Microbiology": {
+      "2024_2025": { "merit": 57.925, "catchment": { "Osun": 55.45, "Oyo": 52.90, "Ondo": 52.35, "Ogun": 51.525, "Ekiti": 52.175, "Lagos": 51.925 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 62.07, "catchment": { "Osun": 54.17, "Oyo": 52.52, "Ondo": 52.37, "Ogun": 52.40, "Ekiti": 52.82, "Lagos": 50.00 }, "elds": { "All": 53.30 } }
+    },
+    "Physics": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Science Laboratory Technology": {
+      "2024_2025": { "merit": 51.575, "catchment": { "Osun": 51.575, "Oyo": 51.575, "Ondo": 51.575, "Ogun": 51.575, "Ekiti": 51.575, "Lagos": 51.575 }, "elds": { "All": 51.575 } },
+      "2023_2024": null
+    },
+    "Statistics": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Zoology": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    }
+  },
+
+
+
+
+
+
+
+
+  
+  "Faculty of Technology": {
+    "Aerospace Engineering": {
+      "2024_2025": { "merit": 73.025, "catchment": { "Ekiti": 59.625, "Lagos": 62.875, "Ogun": 68.00, "Ondo": 66.30, "Osun": 68.125, "Oyo": 68.60 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 76.55, "catchment": { "Ekiti": 66.70, "Lagos": 55.95, "Ogun": 66.72, "Ondo": 69.25, "Osun": 72.85, "Oyo": 70.52 }, "elds": { "All": 59.35 } }
+    },
+    "Agricultural and Environmental Engineering": {
+      "2024_2025": { "merit": 51.30, "catchment": { "Ekiti": 50.00, "Lagos": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Osun": 50.00, "Oyo": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 53.12, "catchment": { "Ekiti": 50.00, "Lagos": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Osun": 50.00, "Oyo": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Chemical Engineering": {
+      "2024_2025": { "merit": 68.50, "catchment": { "Ekiti": 60.475, "Lagos": 50.00, "Ogun": 58.60, "Ondo": 62.325, "Osun": 61.775, "Oyo": 55.575 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 68.28, "catchment": { "Ekiti": 63.17, "Lagos": 63.17, "Ogun": 61.15, "Ondo": 62.02, "Osun": 65.72, "Oyo": 57.95 }, "elds": { "All": 59.17 } }
+    },
+    "Civil Engineering": {
+      "2024_2025": { "merit": 68.325, "catchment": { "Ekiti": 59.075, "Lagos": 53.675, "Ogun": 62.80, "Ondo": 53.90, "Osun": 65.875, "Oyo": 60.175 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 70.85, "catchment": { "Ekiti": 58.85, "Lagos": 62.82, "Ogun": 62.22, "Ondo": 54.80, "Osun": 69.00, "Oyo": 69.07 }, "elds": { "All": 59.00 } }
+    },
+    "Electronic and Electrical Engineering": {
+      "2024_2025": { "merit": 70.20, "catchment": { "Ekiti": 56.40, "Lagos": 53.325, "Ogun": 60.575, "Ondo": 59.45, "Osun": 66.975, "Oyo": 65.70 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 70.87, "catchment": { "Ekiti": 57.15, "Lagos": 61.37, "Ogun": 66.72, "Ondo": 52.30, "Osun": 68.15, "Oyo": 68.07 }, "elds": { "All": 59.57 } }
+    },
+    "Food Science and Technology": {
+      "2024_2025": { "merit": 54.50, "catchment": { "Ekiti": 52.975, "Lagos": 53.575, "Ogun": 52.00, "Ondo": 54.275, "Osun": 52.40, "Oyo": 51.975 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 55.90, "catchment": { "Ekiti": 50.00, "Lagos": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Osun": 50.00, "Oyo": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Mechanical Engineering": {
+      "2024_2025": { "merit": 69.325, "catchment": { "Ekiti": 62.175, "Lagos": 52.95, "Ogun": 61.175, "Ondo": 61.275, "Osun": 66.95, "Oyo": 64.525 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 72.07, "catchment": { "Ekiti": 62.60, "Lagos": 54.87, "Ogun": 66.37, "Ondo": 53.92, "Osun": 70.65, "Oyo": 66.62 }, "elds": { "All": 56.00 } }
+    },
+    "Materials Science and Engineering": {
+      "2024_2025": { "merit": 52.90, "catchment": { "Ekiti": 50.00, "Lagos": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Osun": 50.00, "Oyo": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 52.52, "catchment": { "Ekiti": 50.00, "Lagos": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Osun": 50.00, "Oyo": 50.00 }, "elds": { "All": 50.00 } }
+    }
+  },
+  "Faculty of Computing Science and Engineering": {
+    "Computer Engineering": {
+      "2024_2025": { "merit": 66.25, "catchment": { "Osun": 56.65, "Oyo": 56.65, "Ondo": 57.27, "Ogun": 56.70, "Ekiti": 62.10, "Lagos": 65.10 }, "elds": { "All": 53.90 } },
+      "2023_2024": { "merit": 73.62, "catchment": { "Ekiti": 65.90, "Lagos": 58.52, "Ogun": 69.47, "Ondo": 70.00, "Osun": 71.40, "Oyo": 66.02 }, "elds": { "All": 53.65 } }
+    },
+    "Computer Science with Economics": {
+      "2024_2025": { "merit": 64.17, "catchment": { "Osun": 54.35, "Oyo": 55.85, "Ondo": 54.45, "Ogun": 58.00, "Ekiti": 57.72, "Lagos": 58.00 }, "elds": { "All": 53.50 } },
+      "2023_2024": { "merit": 71.30, "catchment": { "Ekiti": 65.72, "Lagos": 71.02, "Ogun": 70.87, "Ondo": 69.37, "Osun": 70.25, "Oyo": 69.55 }, "elds": { "All": 66.47 } }
+    },
+    "Computer Science with Mathematics": {
+      "2024_2025": { "merit": 67.73, "catchment": { "Osun": 61.65, "Oyo": 62.00, "Ondo": 61.80, "Ogun": 63.05, "Ekiti": 61.85, "Lagos": 62.52 }, "elds": { "All": 53.00 } },
+      "2023_2024": { "merit": 73.67, "catchment": { "Ekiti": 65.10, "Lagos": 64.70, "Ogun": 72.00, "Ondo": 62.80, "Osun": 71.25, "Oyo": 71.32 }, "elds": { "All": 57.05 } }
+    },
+    "Cybersecurity": {
+      "2024_2025": { "merit": 63.65, "catchment": { "Osun": 56.75, "Oyo": 57.82, "Ondo": 57.07, "Ogun": 57.95, "Ekiti": 60.05, "Lagos": 57.85 }, "elds": { "All": 54.30 } },
+      "2023_2024": { "merit": 65.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Information and Communication Technology": {
+      "2024_2025": { "merit": 62.80, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 65.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Information System": {
+      "2024_2025": { "merit": 59.73, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 65.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Software Engineering": {
+      "2024_2025": { "merit": 66.77, "catchment": { "Osun": 61.72, "Oyo": 61.02, "Ondo": 61.25, "Ogun": 61.20, "Ekiti": 63.22, "Lagos": 67.00 }, "elds": { "All": 51.00 } },
+      "2023_2024": { "merit": 65.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    }
+  },
+  "Faculty of Agriculture": {
+    "Agricultural Economics": {
+      "2024_2025": { "merit": 51.90, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 51.93, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Agricultural Extension and Rural Development": {
+      "2024_2025": { "merit": 50.70, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 52.33, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Animal Sciences": {
+      "2024_2025": { "merit": 51.65, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.40, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Crop Production and Protection": {
+      "2024_2025": { "merit": 53.50, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 56.08, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Soil Science and Land Resources Management": {
+      "2024_2025": { "merit": 54.90, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 56.38, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Forestry and Wild Life": {
+      "2024_2025": { "merit": 50.00, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": null
+    },
+    "Family, Nutrition and Consumer Sciences": {
+      "2024_2025": { "merit": 50.80, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 53.03, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    }
+  },
+  "Faculty of Education": {
+    "Education Economics": {
+      "2024_2025": { "merit": 59.80, "catchment": { "Osun": 50.90, "Oyo": 50.90, "Ondo": 50.90, "Ogun": 50.90, "Ekiti": 50.90, "Lagos": 50.90 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 52.10, "catchment": { "Osun": 50.40, "Oyo": 50.83, "Ogun": 50.40, "Ondo": 50.375, "Ekiti": 50.00, "Lagos": 50.375 }, "elds": { "All": 50.00 } }
+    },
+    "Education Geography": {
+      "2024_2025": { "merit": 62.00, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 59.90, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Education History": {
+      "2024_2025": { "merit": 51.00, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 58.075, "catchment": { "Osun": 50.05, "Oyo": 50.075, "Ogun": 50.075, "Ondo": 50.875, "Ekiti": 50.60, "Lagos": 50.075 }, "elds": { "All": 50.00 } }
+    },
+    "Education Religious Studies": {
+      "2024_2025": { "merit": 56.00, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 56.60, "catchment": { "Osun": 50.60, "Oyo": 50.00, "Ogun": 50.575, "Ondo": 50.575, "Ekiti": 50.50, "Lagos": 50.575 }, "elds": { "All": 50.00 } }
+    },
+    "Education English": {
+      "2024_2025": { "merit": 59.10, "catchment": { "Osun": 54.60, "Oyo": 54.47, "Ondo": 54.60, "Ogun": 55.20, "Ekiti": 56.00, "Lagos": 54.60 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 57.475, "catchment": { "Osun": 50.35, "Oyo": 50.85, "Ogun": 50.33, "Ondo": 50.68, "Ekiti": 50.50, "Lagos": 50.375 }, "elds": { "All": 50.00 } }
+    },
+    "Education French": {
+      "2024_2025": { "merit": 51.00, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.10, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Education Yoruba": {
+      "2024_2025": { "merit": 51.00, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 56.025, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Education Political Science": {
+      "2024_2025": { "merit": 61.90, "catchment": { "Osun": 54.00, "Oyo": 52.00, "Ondo": 52.00, "Ogun": 52.00, "Ekiti": 53.00, "Lagos": 52.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 52.60, "catchment": { "Osun": 50.45, "Oyo": 50.45, "Ogun": 50.525, "Ondo": 50.83, "Ekiti": 50.525, "Lagos": 50.20 }, "elds": { "All": 50.00 } }
+    },
+    "Education Fine Arts": {
+      "2024_2025": { "merit": 52.45, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 52.825, "catchment": { "Osun": 50.775, "Oyo": 50.725, "Ogun": 50.65, "Ondo": 50.80, "Ekiti": 50.65, "Lagos": 50.65 }, "elds": { "All": 50.00 } }
+    },
+    "Education Music": {
+      "2024_2025": { "merit": 50.30, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.125, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Ekiti": 50.75, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Adult Education": {
+      "2024_2025": { "merit": 54.20, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 51.625, "catchment": { "Osun": 50.05, "Oyo": 50.023, "Ogun": 50.00, "Ondo": 50.00, "Ekiti": 50.225, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Guidance and Counselling": {
+      "2024_2025": { "merit": 58.00, "catchment": { "Osun": 51.90, "Oyo": 51.90, "Ondo": 51.90, "Ogun": 51.90, "Ekiti": 52.50, "Lagos": 51.90 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 52.575, "catchment": { "Osun": 50.275, "Oyo": 50.375, "Ogun": 50.025, "Ondo": 50.25, "Ekiti": 50.825, "Lagos": 50.825 }, "elds": { "All": 50.00 } }
+    },
+    "Educational Management": {
+      "2024_2025": { "merit": 56.60, "catchment": { "Osun": 52.125, "Oyo": 52.125, "Ondo": 52.125, "Ogun": 52.125, "Ekiti": 52.125, "Lagos": 52.125 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 53.975, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Educational Technology": {
+      "2024_2025": { "merit": 51.00, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 55.60, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Library and Information Science": {
+      "2024_2025": { "merit": 58.60, "catchment": { "Osun": 51.30, "Oyo": 51.30, "Ondo": 51.30, "Ogun": 51.30, "Ekiti": 51.30, "Lagos": 51.30 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 61.175, "catchment": { "Osun": 51.13, "Oyo": 51.00, "Ogun": 50.45, "Ondo": 51.006, "Ekiti": 51.045, "Lagos": 51.00 }, "elds": { "All": 50.00 } }
+    },
+    "Education Social Studies": {
+      "2024_2025": { "merit": 53.80, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ondo": 50.00, "Ogun": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 52.875, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Mathematics / Integrated Science": {
+      "2024_2025": { "merit": 51.00, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 51.50, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Language & Communication Arts": {
+      "2024_2025": { "merit": 54.10, "catchment": { "Osun": 52.00, "Oyo": 52.90, "Ondo": 52.00, "Ogun": 52.00, "Ekiti": 52.00, "Lagos": 52.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 51.925, "catchment": { "Osun": 50.65, "Oyo": 50.775, "Ogun": 50.83, "Ondo": 50.65, "Ekiti": 50.65, "Lagos": 50.40 }, "elds": { "All": 50.00 } }
+    },
+    "Early Childhood and Primary Education": {
+      "2024_2025": { "merit": 54.50, "catchment": { "Osun": 52.00, "Oyo": 52.00, "Ondo": 52.00, "Ogun": 52.00, "Ekiti": 52.00, "Lagos": 52.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 52.375, "catchment": { "Osun": 50.275, "Oyo": 50.33, "Ogun": 50.45, "Ondo": 50.68, "Ekiti": 50.65, "Lagos": 50.65 }, "elds": { "All": 50.00 } }
+    },
+    "Physical and Health Education": {
+      "2024_2025": { "merit": 57.30, "catchment": { "Osun": 52.90, "Oyo": 53.00, "Ondo": 51.30, "Ogun": 57.00, "Ekiti": 51.30, "Lagos": 55.30 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 67.30, "catchment": { "Osun": 50.55, "Oyo": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Ekiti": 50.20, "Lagos": 50.13 }, "elds": { "All": 50.00 } }
+    },
+    "Human Kinetics Education": {
+      "2024_2025": { "merit": 65.50, "catchment": { "Osun": 52.90, "Oyo": 53.00, "Ondo": 51.30, "Ogun": 57.00, "Ekiti": 51.30, "Lagos": 55.30 }, "elds": { "All": 50.00 } },
+      "2023_2024": null
+    },
+    "Health Education": {
+      "2024_2025": { "merit": 52.20, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 53.825, "catchment": { "Osun": 50.15, "Oyo": 50.45, "Ogun": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Lagos": 50.325 }, "elds": { "All": 50.00 } }
+    },
+    "Education Mathematics": {
+      "2024_2025": { "merit": 59.50, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 54.40, "catchment": { "Osun": 51.90, "Oyo": 50.00, "Ogun": 50.00, "Ondo": 51.03, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } }
+    },
+    "Education Biology": {
+      "2024_2025": { "merit": 57.90, "catchment": { "Osun": 52.30, "Oyo": 54.20, "Ondo": 53.00, "Ogun": 53.00, "Ekiti": 53.00, "Lagos": 53.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 50.20, "catchment": { "Osun": 50.10, "Oyo": 50.10, "Ogun": 50.10, "Ondo": 50.10, "Ekiti": 50.10, "Lagos": 50.10 }, "elds": { "All": 50.00 } }
+    },
+    "Education Chemistry": {
+      "2024_2025": { "merit": 53.10, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 51.775, "catchment": { "Osun": 50.23, "Oyo": 50.50, "Ogun": 50.15, "Ondo": 50.33, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Education Physics": {
+      "2024_2025": { "merit": 51.00, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": { "merit": 55.275, "catchment": { "Osun": 50.00, "Oyo": 50.00, "Ogun": 50.00, "Ondo": 50.00, "Ekiti": 50.00, "Lagos": 50.00 }, "elds": { "All": 50.00 } }
+    },
+    "Education Agricultural Science": {
+      "2024_2025": { "merit": 51.00, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": null
+    },
+    "Computer Education": {
+      "2024_2025": { "merit": 51.00, "catchment": { "Osun": 51.00, "Oyo": 51.00, "Ondo": 51.00, "Ogun": 51.00, "Ekiti": 51.00, "Lagos": 51.00 }, "elds": { "All": 50.00 } },
+      "2023_2024": null
+    },
+    "Education Home Economics": {
+      "2024_2025": { "merit": 61.70, "catchment": { "Osun": 55.70, "Oyo": 55.70, "Ondo": 55.70, "Ogun": 55.70, "Ekiti": 55.70, "Lagos": 55.70 }, "elds": { "All": 50.00 } },
+      "2023_2024": null
+    }
+  }
+}

@@ -935,3 +935,56 @@
 
 .stat-pill:has(.stat-ico-flame) { border-left: 3px solid var(--c-warning); }
 .stat-pill:has(.stat-ico-coin)  { border-left: 3px solid var(--c-gold); }
+
+/* --- refer: its own buttons -------------------------------------------- --
+   Previously these reused `.ch-cta` and `.qz-nav`. `.qz-nav` is a quiz footer
+   button and carries `flex: 1`, which is correct inside the quiz's ROW flex
+   footer and wrong inside `.sv-card`, a COLUMN flex — there `flex: 1` sets
+   flex-basis 0 on the vertical axis, so the button collapsed to nothing and
+   overlapped the button above it. Borrowed classes bring their parent's
+   layout assumptions with them; these do not. */
+
+.ref-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.ref-share {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0 var(--s-4);
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-gold);
+  background: var(--c-gold);
+  color: var(--c-text-on-gold);
+  font-size: var(--t-subhead);
+  font-weight: var(--fw-bold);
+}
+
+.ref-share svg { width: 18px; height: 18px; flex: none; }
+.ref-share:active { opacity: 0.75; }
+
+.ref-copy {
+  width: 100%;
+  min-height: var(--tap-min);
+  border-radius: var(--r-md);
+  border: var(--border-hairline);
+  background: var(--c-raised);
+  color: var(--c-text);
+  font-size: var(--t-footnote);
+  font-weight: var(--fw-semibold);
+}
+
+.ref-copy:active { opacity: 0.7; }
+
+.ref-msg {
+  font-size: var(--t-caption);
+  color: var(--c-success);
+  text-align: center;
+  min-height: 1em;
+}

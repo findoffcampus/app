@@ -20,6 +20,11 @@ import { select } from '../core/supabase.js';
 import { callFunction } from './upload.js';
 import { isStudent, creditBalance, account } from '../core/auth.js';
 import { CONFIG } from '../core/config.js';
+import {
+  suggestCategories,
+  normalise as normaliseCategory,
+  labelOf as labelOfCategory,
+} from '../data/categories.js';
 
 const CARD_SIZES = [
   { id: 'short',    label: 'Short',    ratio: 1.0,  priceKey: 'listing_short' },
@@ -28,11 +33,9 @@ const CARD_SIZES = [
   { id: 'featured', label: 'Featured', ratio: 1.8,  priceKey: 'listing_featured' },
 ];
 
-const CATEGORIES = [
-  ['electronics', 'Electronics'], ['appliances', 'Appliances'],
-  ['furniture', 'Furniture'], ['books', 'Books'],
-  ['fashion', 'Fashion'], ['other', 'Other'],
-];
+/* No hardcoded category list any more — sellers type their own and the popular
+   ones earn a chip in the feed. See `data/categories.js`; the suggestions are
+   what stop the same category being invented under four spellings. */
 
 const CONDITIONS = [
   ['new', 'New'], ['fairly_used', 'Fairly used'], ['used', 'Used'],
@@ -347,11 +350,16 @@ export function mountStudio(host) {
 
       <div class="st-field">
         <span class="st-label">Category</span>
-        <div class="st-chips">
-          ${CATEGORIES.map(([id, label]) => `
-            <button class="st-chip ${draft.category === id ? 'is-on' : ''}" data-cat="${id}">${label}</button>
-          `).join('')}
+        <div class="st-cat">
+          <input class="st-input" data-cat-input autocomplete="off" maxlength="40"
+                 placeholder="Type a category — mattress, tutorial, past questions…"
+                 value="${esc(draft.categoryLabel ?? draft.category ?? '')}">
+          <!-- Suggestions are absolutely positioned over the form. As a block
+               in flow they would push everything below them down on every
+               keystroke, which is the exact bug we just fixed in the feed. -->
+          <div class="st-cat-list" data-cat-list hidden></div>
         </div>
+        <p class="st-help" data-cat-help>Pick an existing one where you can — it is how buyers find you.</p>
       </div>
 
       <div class="st-field">
@@ -699,8 +707,7 @@ export function mountStudio(host) {
 
     const cat = e.target.closest('[data-cat]');
     if (cat) {
-      draft.category = cat.dataset.cat;
-      el.querySelectorAll('[data-cat]').forEach((b) => b.classList.toggle('is-on', b === cat));
+      setCategory(cat.dataset.cat, cat.dataset.label || cat.textContent.trim());
       return;
     }
 
@@ -780,6 +787,100 @@ export function mountStudio(host) {
       e.preventDefault();
       extract();
     }
+
+    // Enter in the category box takes the first suggestion if there is one,
+    // otherwise commits what they typed. Nobody should have to reach for the
+    // mouse to accept the obvious answer.
+    if (e.target.closest('[data-cat-input]') && e.key === 'Enter') {
+      e.preventDefault();
+      const first = el.querySelector('[data-cat-list] [data-cat]');
+      if (first) setCategory(first.dataset.cat, first.dataset.label);
+      else commitTypedCategory();
+    }
+
+    if (e.target.closest('[data-cat-input]') && e.key === 'Escape') {
+      hideSuggestions();
+    }
+  });
+
+  /* -------------------------------------------------------- category -- */
+
+  let catTimer = null;
+
+  function hideSuggestions() {
+    const list = el.querySelector('[data-cat-list]');
+    if (list) { list.hidden = true; list.innerHTML = ''; }
+  }
+
+  function setCategory(slug, label) {
+    draft.category = slug;
+    draft.categoryLabel = label ?? slug;
+    const input = el.querySelector('[data-cat-input]');
+    if (input) input.value = draft.categoryLabel;
+    hideSuggestions();
+    const help = el.querySelector('[data-cat-help]');
+    if (help) help.textContent = `Listing under “${draft.categoryLabel}”.`;
+  }
+
+  /* What the seller typed, when none of the suggestions fit. The slug is
+     normalised with the same rules the database uses, so the two cannot
+     disagree about what counts as the same category. */
+  function commitTypedCategory() {
+    const input = el.querySelector('[data-cat-input]');
+    const raw = input?.value ?? '';
+    const slug = normaliseCategory(raw);
+    if (!slug) { setCategory('other', 'Other'); return; }
+    setCategory(slug, labelOfCategory(raw));
+  }
+
+  async function refreshSuggestions(q) {
+    const list = el.querySelector('[data-cat-list]');
+    if (!list) return;
+
+    const rows = await suggestCategories(q, { limit: 6 });
+    const slug = normaliseCategory(q);
+    const exact = rows.some((r) => r.slug === slug);
+
+    const items = rows.map((r) => `
+      <button class="st-cat-item" data-cat="${esc(r.slug)}" data-label="${esc(r.label)}">
+        <span>${esc(r.label)}</span>
+        ${r.active_count > 0 ? `<em>${r.active_count}</em>` : ''}
+      </button>`).join('');
+
+    /* Offering "create X" only when nothing matches is deliberate. Showing it
+       alongside a perfectly good existing category is how you end up with the
+       duplicate the autocomplete exists to prevent. */
+    const create = (!exact && slug)
+      ? `<button class="st-cat-item is-new" data-cat="${esc(slug)}" data-label="${esc(labelOfCategory(q))}">
+           Use “${esc(labelOfCategory(q))}” as a new category
+         </button>`
+      : '';
+
+    list.innerHTML = items + create;
+    list.hidden = !list.innerHTML;
+  }
+
+  el.addEventListener('input', (e) => {
+    if (!e.target.closest('[data-cat-input]')) return;
+    const q = e.target.value;
+    clearTimeout(catTimer);
+    // Short debounce: this one IS a network round trip, unlike the feed search.
+    catTimer = setTimeout(() => refreshSuggestions(q), 160);
+  });
+
+  el.addEventListener('focusin', (e) => {
+    if (e.target.closest('[data-cat-input]')) refreshSuggestions(e.target.value);
+  });
+
+  // Committing on blur means a seller who types a category and taps straight on
+  // Publish still gets the category they typed.
+  el.addEventListener('focusout', (e) => {
+    if (!e.target.closest('[data-cat-input]')) return;
+    setTimeout(() => {
+      if (el.contains(document.activeElement)
+          && document.activeElement.closest('[data-cat-list]')) return;
+      commitTypedCategory();
+    }, 120);
   });
 
   /* ------------------------------------------------------------- open -- */

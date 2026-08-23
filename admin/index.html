@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>FindOffCampus — Admin</title>
+
+<!-- The admin panel borrows the app's design tokens rather than defining its
+     own. One palette, one type scale: a second set would drift, and this is the
+     screen where a misread number is most expensive. -->
+<link rel="stylesheet" href="../app/css/tokens.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div class="ad-shell">
+
+  <header class="ad-head">
+    <div class="ad-brand">
+      <strong>FindOffCampus</strong>
+      <span>Admin</span>
+    </div>
+    <div class="ad-who">
+      <span data-who>Checking…</span>
+      <button class="ad-btn ad-btn-quiet" data-signout hidden>Sign out</button>
+    </div>
+  </header>
+
+  <!-- Gate. Shown until the database confirms the role; the panel itself is not
+       rendered at all for anyone else. This is a convenience, not the security
+       boundary — RLS is. -->
+  <section class="ad-gate" data-gate>
+    <div class="ad-gate-card">
+      <h1>Admin sign in</h1>
+      <p data-gate-msg>Checking your session…</p>
+      <button class="ad-btn ad-btn-primary" data-signin hidden>Sign in with Google</button>
+    </div>
+  </section>
+
+  <main class="ad-main" data-panel hidden>
+
+    <nav class="ad-tabs">
+      <button class="ad-tab is-on" data-tab="listings">Listings</button>
+      <button class="ad-tab" data-tab="cashouts">Cashouts <em data-badge-cashouts hidden></em></button>
+      <button class="ad-tab" data-tab="partners">Partners</button>
+      <button class="ad-tab" data-tab="media">Media</button>
+      <button class="ad-tab" data-tab="settings">Settings</button>
+    </nav>
+
+    <section class="ad-stats" data-stats></section>
+
+    <div class="ad-view" data-view></div>
+  </main>
+
+</div>
+
+<div class="ad-toast" data-toast hidden></div>
+
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>

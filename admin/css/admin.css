@@ -1,0 +1,338 @@
+/* ============================================================================
+   Admin panel.
+
+   Borrows the app's tokens so there is one palette, but not the app's layout:
+   this is a desk tool read on a laptop, not a phone-shaped video feed. Density
+   is the priority — an admin scanning fifty listings should see fifty listings,
+   not five beautiful cards.
+
+   Same flat rules as the app: hairlines and surface steps, never shadows.
+   ============================================================================ */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* The `hidden` attribute has to actually hide things.
+ *
+ * The browser's own `[hidden] { display: none }` is the weakest rule there is,
+ * so any class here that sets its own `display` silently defeats it — which is
+ * exactly what happened: `.ad-gate` is `display: grid`, so hiding the sign-in
+ * gate after a successful admin sign-in left it sitting on the page underneath
+ * the panel. `.ad-form` had the same flaw. Stating it once, forcefully, stops
+ * every future `display:` from reintroducing the bug. */
+[hidden] { display: none !important; }
+
+body {
+  background: var(--c-ground);
+  color: var(--c-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: var(--t-subhead);
+  line-height: var(--lh-body, 1.45);
+}
+
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+.ad-shell { max-width: 1180px; margin: 0 auto; padding: var(--s-4); }
+
+/* ------------------------------------------------------------------ head -- */
+
+.ad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding-bottom: var(--s-4);
+  border-bottom: var(--border-hairline);
+}
+
+.ad-brand strong { color: var(--c-gold); letter-spacing: var(--ls-heading, 0); }
+.ad-brand span {
+  margin-left: var(--s-2);
+  color: var(--c-text-faint);
+  font-size: var(--t-caption);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.ad-who { display: flex; align-items: center; gap: var(--s-3); }
+.ad-who span { color: var(--c-text-muted); font-size: var(--t-caption); }
+
+/* ------------------------------------------------------------------ gate -- */
+
+.ad-gate { display: grid; place-items: center; min-height: 70vh; }
+
+.ad-gate-card {
+  width: min(420px, 100%);
+  padding: var(--s-6);
+  border: var(--border-hairline);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.ad-gate-card h1 { font-size: var(--t-title-3); }
+.ad-gate-card p { color: var(--c-text-muted); font-size: var(--t-footnote); }
+
+/* ------------------------------------------------------------------ tabs -- */
+
+.ad-tabs {
+  display: flex;
+  gap: var(--s-1);
+  overflow-x: auto;
+  padding: var(--s-4) 0 0;
+  scrollbar-width: none;
+}
+
+.ad-tab {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border: var(--border-hairline);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: var(--t-footnote);
+  white-space: nowrap;
+}
+
+.ad-tab.is-on { border-color: var(--c-gold-edge); color: var(--c-gold); background: var(--c-gold-wash); }
+
+.ad-tab em {
+  font-style: normal;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--c-warning);
+  color: #000;
+  font-size: var(--t-caption-2);
+  font-weight: var(--fw-bold);
+}
+
+/* ----------------------------------------------------------------- stats -- */
+
+.ad-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--s-2);
+  margin: var(--s-4) 0;
+}
+
+.ad-stat {
+  padding: var(--s-3);
+  border: var(--border-hairline);
+  border-left: 3px solid var(--c-line-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+/* Anything waiting on a human turns amber. Nothing else on this screen should. */
+.ad-stat.is-warn { border-left-color: var(--c-warning); }
+.ad-stat.is-warn .ad-stat-v { color: var(--c-warning); }
+
+.ad-stat-v {
+  display: block;
+  font-size: var(--t-title-3);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-stat-l { font-size: var(--t-caption); color: var(--c-text-muted); }
+
+/* ------------------------------------------------------------------- bar -- */
+
+.ad-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-bottom: var(--s-3);
+}
+
+.ad-input {
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: var(--border-hairline);
+  border-radius: var(--r-md);
+  background: var(--c-raised);
+  color: var(--c-text);
+}
+
+.ad-input:focus-visible { border-color: var(--c-line-strong); outline: none; }
+.ad-input-num { width: 110px; }
+input[data-search] { flex: 1; min-width: 180px; }
+
+.ad-btn {
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: var(--border-hairline);
+  border-radius: var(--r-md);
+  background: var(--c-raised);
+  color: var(--c-text);
+  font-size: var(--t-footnote);
+}
+
+.ad-btn:hover { background: var(--c-raised-hi); }
+.ad-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.ad-btn-primary { background: var(--c-gold); border-color: var(--c-gold); color: #000; font-weight: var(--fw-semibold); }
+.ad-btn-primary:hover { opacity: 0.9; background: var(--c-gold); }
+
+/* Destructive actions are outlined in red, never filled. A filled red button is
+   the easiest thing on a screen to hit by accident. */
+.ad-btn-danger { border-color: var(--c-danger); color: var(--c-danger); background: transparent; }
+.ad-btn-danger:hover { background: var(--c-danger-wash); }
+.ad-btn-quiet { border-color: transparent; background: transparent; color: var(--c-text-faint); }
+
+.ad-chip {
+  padding: var(--s-2) var(--s-3);
+  border: var(--border-hairline);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: var(--t-caption);
+}
+
+.ad-chip.is-on { border-color: var(--c-gold-edge); color: var(--c-gold); }
+
+/* ------------------------------------------------------------------ rows -- */
+
+.ad-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.6fr) auto;
+  gap: var(--s-4);
+  align-items: center;
+  padding: var(--s-3);
+  border: var(--border-hairline);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  margin-bottom: var(--s-2);
+}
+
+.ad-row.is-off { opacity: 0.55; }
+.ad-row.is-alarm { border-color: var(--c-danger); }
+
+.ad-row-main { min-width: 0; }
+.ad-row-title { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.ad-row-title strong { font-size: var(--t-footnote); }
+
+.ad-row-sub {
+  margin-top: 2px;
+  font-size: var(--t-caption);
+  color: var(--c-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.ad-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  font-size: var(--t-caption);
+  color: var(--c-text-faint);
+}
+
+.ad-metrics em {
+  font-style: normal;
+  color: var(--c-text);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; justify-content: flex-end; }
+
+/* ----------------------------------------------------------------- pills -- */
+
+.ad-pill {
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-line-strong);
+  font-size: var(--t-caption-2);
+  color: var(--c-text-muted);
+  text-transform: lowercase;
+}
+
+.ad-pill-available, .ad-pill-paid { border-color: var(--c-success); color: var(--c-success); }
+.ad-pill-pending, .ad-pill-requested, .ad-pill-approved,
+.ad-pill-expired { border-color: var(--c-warning); color: var(--c-warning); }
+.ad-pill-removed, .ad-pill-rejected, .ad-pill-gone,
+.ad-pill-full, .ad-pill-manual { border-color: var(--c-danger); color: var(--c-danger); }
+.ad-pill-sold { border-color: var(--c-tint-1); color: var(--c-tint-1); }
+.ad-pill-bump { border-color: var(--c-gold-edge); color: var(--c-gold); }
+
+/* ------------------------------------------------------------------ form -- */
+
+.ad-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border: var(--border-hairline);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  margin-bottom: var(--s-4);
+  max-width: 520px;
+}
+
+.ad-form-wide { max-width: 720px; }
+.ad-form h3 { font-size: var(--t-footnote); color: var(--c-text-muted); }
+
+.ad-label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  font-size: var(--t-caption);
+  color: var(--c-text-muted);
+}
+
+.ad-label span { color: var(--c-text-faint); }
+.ad-form-actions { display: flex; gap: var(--s-2); }
+
+.ad-setting {
+  padding-bottom: var(--s-3);
+  border-bottom: var(--border-faint);
+}
+
+.ad-setting:last-child { border-bottom: none; padding-bottom: 0; }
+.ad-setting .ad-label { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s-4); }
+
+.ad-note { font-size: var(--t-caption); color: var(--c-text-faint); line-height: 1.5; margin-top: var(--s-1); }
+.ad-h { font-size: var(--t-footnote); color: var(--c-text-muted); margin: var(--s-4) 0 var(--s-2); }
+.ad-empty { padding: var(--s-6); text-align: center; color: var(--c-text-faint); font-size: var(--t-footnote); }
+
+.ad-preview {
+  padding: var(--s-3);
+  border: var(--border-hairline);
+  border-left: 3px solid var(--c-warning);
+  border-radius: var(--r-md);
+  background: var(--c-raised);
+  font-size: var(--t-caption);
+  margin-bottom: var(--s-3);
+}
+
+.ad-preview ul { margin: var(--s-2) 0 0 var(--s-4); color: var(--c-text-muted); }
+
+/* ----------------------------------------------------------------- toast -- */
+
+.ad-toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--s-6);
+  transform: translateX(-50%);
+  padding: var(--s-3) var(--s-4);
+  border: var(--border-hairline);
+  border-radius: var(--r-pill);
+  background: var(--c-raised);
+  font-size: var(--t-footnote);
+  z-index: 50;
+}
+
+.ad-toast.is-bad { border-color: var(--c-danger); color: var(--c-danger); }
+.ad-toast[hidden] { display: none; }
+
+/* Narrow screens: the row stops being three columns and stacks, because an
+   admin checking something from a phone still has to be able to read it. */
+@media (max-width: 720px) {
+  .ad-row { grid-template-columns: 1fr; gap: var(--s-2); }
+  .ad-actions { justify-content: flex-start; }
+}

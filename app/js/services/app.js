@@ -9,7 +9,8 @@
 
 import { createRouter } from './router.js';
 import { homeView } from './views/home.js';
-import { aggregateView, cgpaView } from './views/calculators.js';
+import { cgpaView } from './views/calculators.js';
+import { aggregateView } from './views/aggregate.js';
 import { pollView } from './views/poll.js';
 import { quizView } from './views/quiz.js';
 import { swapView, referView } from './views/wallet.js';
@@ -17,7 +18,7 @@ import { guideView } from './views/guide.js';
 
 const TITLES = {
   home: 'Student tools',
-  aggregate: 'Aggregate calculator',
+  aggregate: 'OAU aggregate',
   cgpa: 'CGPA calculator',
   poll: 'Campus poll',
   quiz: 'Daily challenge',

@@ -279,9 +279,16 @@ export function referView() {
           have not reached ${need} days yet. Nudge them.
         </p>` : ''}
 
-      <button class="ch-cta" data-share><span>Share your link</span>${ARROW}</button>
-      <button class="qz-nav" data-copy>Copy link</button>
-      <p class="qz-err" data-msg></p>
+      <!-- Own classes, not borrowed ones. These were .ch-cta and .qz-nav,
+           which are a challenge-card CTA and a quiz FOOTER button. .qz-nav
+           carries flex:1, which inside this column-flex card means flex-basis
+           0 on the VERTICAL axis, so the button collapsed and sat on top of
+           the one above it. -->
+      <div class="ref-actions">
+        <button class="ref-share" data-share><span>Share your link</span>${ARROW}</button>
+        <button class="ref-copy" data-copy>Copy link</button>
+      </div>
+      <p class="ref-msg" data-msg></p>
     `;
   })();
 

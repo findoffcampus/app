@@ -538,3 +538,124 @@ Cursor dwell went 300 ms → 90 ms, since the wait no longer hides a download.
 
 `0008_drop_sprites.sql` drops `has_sprite` and `sprite_frames`; the four
 `sprite.webp` objects were deleted from storage.
+
+---
+
+## OAU aggregate calculator — rebuilt as an admission-chance engine
+
+The old `aggregate.js` scored 50 JAMB / 50 O'level with **no Post-UTME component
+at all**, which is not how OAU admits anybody. Replaced wholesale.
+
+### The real formula, 50 : 40 : 10
+
+| Part | Conversion | Max |
+|---|---|---|
+| UTME | score out of 400, ÷ 8 | 50 |
+| Post-UTME | raw screening score, already out of 40 | 40 |
+| O'level | five subjects as points (A1=10 … C6=5), ÷ 5 | 10 |
+
+A grade below C6 is a **disqualification**, not a zero, so `OLEVEL_POINTS` holds
+those as `null` and the caller has to decide what to say rather than quietly
+averaging a zero in.
+
+### The screen is built around the inversion, not the aggregate
+
+Most people opening this a few days before Post-UTME have no Post-UTME score.
+Their aggregate is out of 60, and printing "47.3" beside a cut-off of 81.4 is
+worse than printing nothing. So `secured` is a separate field from `aggregate`,
+`aggregate` stays null until a real score exists, and the hero number is
+**"you need 36 out of 40"** — `postUtmeNeededFor()`, plain arithmetic, no model,
+works offline. A 0–40 slider sits under it and starts pre-positioned at exactly
+the score needed, so its first reading is already the answer.
+
+### Files
+
+| File | What it holds |
+|---|---|
+| `services/data/oau-subjects.js` | 45 canonical WAEC subject names — the brochure spells the same subject three ways |
+| `services/data/oau-courses.js` | O'level requirements for all **106 courses**, extracted from the brochure |
+| `services/data/oau-states.js` | Catchment / ELDS classification, and the state-spelling normaliser |
+| `services/tools/aggregate.js` | The 50:40:10 maths and the inversion |
+| `services/tools/oau-cutoffs.js` | Cut-off lookup and the chance estimate |
+| `services/views/aggregate.js` | The screen |
+| `css/components/aggregate.css` | Its styles (services.css had hit 900 lines) |
+
+Course and faculty names in `oau-courses.js` match `oau_cutoffs.json` **exactly**
+— that is the join key, and the brochure disagrees with the cut-off tables on
+names ("Nursing" vs "Nursing Science", "Metallurgical and Materials Engineering"
+vs "Materials Science and Engineering"). A check script confirms 106/106 join,
+no unknown subject names, and every course totalling exactly five slots;
+`assertShape()` re-checks the last one at module load so a typo fails loudly
+instead of dividing by the wrong number.
+
+### Subject entry — prefilled, not enforced
+
+**English is the only locked row**, and only because all 106 courses require it —
+that is true by construction rather than by policy. It renders as a plain label
+with a gold edge, not a disabled input, because a greyed-out select reads as
+"broken" whereas a label reads as "settled".
+
+Every other row is an ordinary picker, prefilled from the brochure. An earlier
+version locked all the brochure-required subjects; the owner corrected it, and
+the reasoning is worth keeping: this app does not set OAU admission policy, OAU
+revises its requirements without notice, and a locked field turns a stale copy
+of the brochure into a wall the student cannot get around until we ship an
+update. The autofill exists to save taps, not to adjudicate.
+
+Each picker leads with an optgroup of that course's own subjects — its brochure
+requirements plus every pool it draws on — with the full WAEC list underneath.
+One tap for almost everybody, no dead end for anybody. Two rows cannot land on
+the same subject: the option disappears from the other select rather than being
+validated after the fact.
+
+16 courses have cut-offs but **no brochure row** (Cybersecurity, Software
+Engineering, Science Laboratory Technology, most of Education). Rather than
+guessing per course, they inherit their faculty's uniform pattern and are marked
+`inferred`, which surfaces a warning on the screen. For Education that fallback
+is the brochure's own catch-all — several listed Education courses literally say
+"English plus any 4 as listed in Education History above".
+
+### The chance figure is computed here, never by a model
+
+A logistic on the margin above/below the applicable cut-off, with steepness set
+by how far that cut-off actually moved between the two sessions on record — a
+course that jumped two points year on year cannot be predicted as confidently as
+one that held steady, and the estimate hedges towards 50% instead of faking
+precision. Clamped to 3–95%: admissions depend on how many people apply this
+year, which is not in the table.
+
+Cut-offs resolve to the **lowest applicable track**, not merit. A candidate is
+considered on merit *and* catchment *and* ELDS, and merit is the figure everyone
+quotes and the one that makes a catchment candidate think they have no chance.
+`"elds": {"All": 50}` means every ELDS state cleared at the floor.
+
+### Verified by rendering it
+
+Driven headlessly at 420px and 1360px, filled in as a student would, screenshots
+read back. Fixed on the strength of what the images showed, not what the code
+implied:
+
+- The medical fifth slot showed "Choose subject…" instead of pre-filling
+  Mathematics — the "pre-fill only small pools" heuristic got the one case with
+  a long pool *and* a documented usual answer exactly backwards. Groups can now
+  set `suggest` explicitly.
+- The Post-UTME slider was live while the result still said the form was
+  incomplete.
+- The chance bar stayed grey on first paint; `data-band` was only being set on
+  the slider path.
+- The breakdown's Post-UTME row sat on "—" while the slider read 36.
+- "Your applicable cut-off moved down 0 points between the two sessions."
+- A full-sentence hint was right-aligned because it shared a class with the
+  header hints that sit opposite a title.
+
+Zero console errors booting the real app; the tool mounts docked beside the feed
+on desktop and in the sliding panel on mobile.
+
+### Open — needs the owner
+
+- **13 empty cells in `oau_cutoffs.json`**, including all seven Environmental
+  Design courses for 2024/25. Those courses show one session only.
+- **Pharmacy** follows the brochure's fixed five. The "best remaining fifth
+  subject" latitude was applied only to the four College of Health Sciences
+  courses, since that is the extent the owner was confident about.
+- Only two sessions of cut-off history exist, so "trend" is one comparison.

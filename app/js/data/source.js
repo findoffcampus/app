@@ -12,7 +12,7 @@
  */
 
 import { CONFIG } from '../core/config.js';
-import { select } from '../core/supabase.js';
+import { select, rpc } from '../core/supabase.js';
 
 /* ------------------------------------------------------------- ordering -- */
 
@@ -120,6 +120,40 @@ async function supabaseSource() {
   return rows.map(fromRow);
 }
 
+/**
+ * A row from `feed_page`. Flat, already joined and already ordered, so there is
+ * no nested `profiles` object the way the REST shape has.
+ */
+function fromRankedRow(r) {
+  return {
+    id: r.id,
+    category: r.category,
+    title: r.title,
+    price: r.price,
+    priceUnit: r.price_unit,
+    condition: r.condition ? r.condition.replace('_', '-') : null,
+    area: r.area,
+    seller: r.seller_name ?? 'Seller',
+    description: r.description ?? null,
+    specs: Array.isArray(r.specs) ? r.specs : [],
+    specsReviewed: !!r.specs_reviewed,
+    sellerId: r.seller_id,
+    verified: !!r.seller_verified,
+    tags: r.tags ?? [],
+    leadCount: r.lead_count,
+    likeCount: r.like_count,
+    viewCount: r.view_count,
+    maxLeads: r.max_leads,
+    status: r.status,
+    isApproved: true,
+    bumpedUntil: r.bumped_until ? Date.parse(r.bumped_until) : null,
+    createdAt: Date.parse(r.created_at),
+    cardSize: r.card_size,
+    hasPoster: r.has_poster,
+    media: { provider: r.media_provider, id: r.media_id },
+  };
+}
+
 /* --------------------------------------------------------------- public -- */
 
 /**
@@ -133,14 +167,37 @@ export async function listListings(opts = {}) {
   const limit = opts.limit ?? CONFIG.feed.pageSize;
   const category = opts.category ?? null;
 
-  const all = CONFIG.dataSource === 'supabase'
-    ? await supabaseSource()
-    : await fixtureSource();
+  /* RANKING IS THE SERVER'S JOB NOW.
+   *
+   * `feed_page` applies the exploration floor, the leads-per-view quality
+   * score, recency decay, the bump multiplier and the per-seller diversity cap,
+   * and returns one page already ordered. The browser must not re-sort what
+   * comes back — doing so would silently undo the floor that keeps new sellers
+   * visible, which is the whole point of it.
+   *
+   * It also only ever ships one page. The old path fetched up to 500 rows and
+   * sliced them locally, which was fine for a demo catalogue and would not have
+   * been fine on a phone once there are real volumes. */
+  if (CONFIG.dataSource === 'supabase') {
+    const rows = await rpc('feed_page', {
+      p_limit: limit,
+      p_offset: offset,
+      p_category: category,
+    });
+
+    const items = (rows ?? []).map(fromRankedRow);
+
+    // A short page is the end of the feed. There is no total to compare
+    // against and asking for one would cost a count over every live listing.
+    return { items, nextOffset: items.length < limit ? null : offset + limit };
+  }
+
+  /* Fixtures keep the old local ordering, because there is no database to ask
+     and the band-and-shuffle above is a reasonable stand-in for it. */
+  const all = await fixtureSource();
 
   const visible = all
     .filter((l) => l.isApproved && l.status !== 'deleted')
-    // Sold items leave the feed but survive on the seller's storefront, so the
-    // browsing surface stays trustworthy without erasing a seller's history.
     .filter((l) => (opts.includeSold ? true : l.status !== 'sold'))
     .filter((l) => (category ? l.category === category : true))
     .filter((l) => (opts.sellerId ? l.sellerId === opts.sellerId : true))

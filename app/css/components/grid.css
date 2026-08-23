@@ -98,12 +98,24 @@
   color: var(--c-text-muted);
 }
 
-.search-status {
-  flex: 0 0 auto;
-  padding: var(--s-2) var(--s-3) 0;
-  font-size: var(--t-caption);
-  color: var(--c-text-faint);
+/* The result count. Inside the bar, in space the bar already holds open, so it
+   cannot shift the feed no matter how fast someone types. It was previously a
+   block above the grid, which made the whole page jump on every keystroke. */
+.searchbar-count {
+  flex-shrink: 0;
+  min-width: 20px;
+  padding: 2px var(--s-2);
+  border-radius: var(--r-pill);
+  background: var(--c-line);
+  color: var(--c-text-muted);
+  font-size: var(--t-caption-2);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
+
+.searchbar-count.is-empty { color: var(--c-warning); }
+.searchbar-count[hidden] { display: none; }
 
 /* ------------------------------------------------------------- filters -- */
 
@@ -472,7 +484,8 @@
 body:has(.lb.is-open) .magic,
 body:has(.ask.is-open) .magic,
 body:has(.bd.is-open) .magic,
-  body:has(.panel.is-open) .magic,
+body:has(.panel.is-open) .magic,
+body:has(.pf.is-open) .magic,
 body:has(.studio.is-open) .magic {
   opacity: 0;
   pointer-events: none;
@@ -568,20 +581,7 @@ body:has(.studio.is-open) .magic {
   box-shadow: inset 0 0 0 2px var(--c-success);
 }
 
-/* A short bar along the top edge, so the live card is identifiable even at a
-   glance across a scrolling feed. */
-.gtile.is-live::before,
-.gtile.is-cursor::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: var(--s-3);
-  right: var(--s-3);
-  height: 3px;
-  z-index: 4;
-  border-radius: 0 0 var(--r-sm) var(--r-sm);
-  background: var(--c-success);
-}
+
 
 .gtile.is-cursor::before { background: var(--c-gold); }
 
@@ -731,3 +731,66 @@ body:has(.studio.is-open) .magic {
 .ask-go:active { opacity: 0.8; }
 
 .ask-error { font-size: var(--t-footnote); color: var(--c-danger); text-align: center; }
+
+/* ============================================================ partner ====
+   The billboard slot.
+
+   Deliberately looks like a listing card in shape and size — it sits in the
+   same masonry column and must not break the rhythm — but is unmistakably
+   labelled and carries its own button. An ad dressed as a student listing
+   poisons the one thing this marketplace has, which is that everything in it
+   is real.
+   ========================================================================= */
+
+.ptile {
+  /* The champagne edge is the only place gold appears in the feed, so a
+     billboard reads as different-but-ours rather than as an intrusion. */
+  border-color: var(--c-gold-edge);
+}
+
+.ptile-badge {
+  position: absolute;
+  top: var(--s-2);
+  left: var(--s-2);
+  z-index: 3;
+  padding: 2px var(--s-2);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-gold-edge);
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--c-gold);
+  font-size: var(--t-caption-2);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.4px;
+}
+
+.ptile-body { gap: var(--s-2); }
+
+.ptile-tag {
+  font-size: var(--t-caption);
+  color: var(--c-text-muted);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* The body is pointer-events: none so the tile stays tappable; the button has
+   to opt back in or it cannot be pressed. */
+.ptile-cta {
+  pointer-events: auto;
+  align-self: flex-start;
+  margin-top: var(--s-1);
+  min-height: 32px;
+  padding: 0 var(--s-3);
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--r-pill);
+  background: var(--c-gold);
+  color: var(--c-text-on-gold);
+  font-size: var(--t-caption);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+
+.ptile-cta:active { opacity: 0.75; }

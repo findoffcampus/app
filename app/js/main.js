@@ -11,7 +11,9 @@ import { mountGrid } from './feed/grid.js';
 import { createLightbox } from './feed/lightbox.js';
 import { releaseHead } from './feed/player.js';
 import { mountServicesShell } from './services/shell.js';
-import { mountAccount } from './ui/account.js';
+import { mountProfile } from './ui/profile.js';
+import { currentUser, rpc } from './core/supabase.js';
+import { toInternational } from './core/phone.js';
 import { initAuth, stashReferral } from './core/auth.js';
 import { mountStudio } from './studio/studio.js';
 import { listListings } from './data/source.js';
@@ -34,15 +36,64 @@ function boot() {
     // battery and the user's data while they read the specs.
     releaseHead();
 
-    lightbox.open(listing, {
-      onContact: (l) => {
-        // Lead tracking and WhatsApp hand-off land with the marketplace phase.
-        console.info('contact seller for listing', l.id);
-      },
-    });
+    lightbox.open(listing, { onContact: contactSeller });
   }
 
-  const grid = mountGrid(gridRoot, { onOpen: openListing });
+  /**
+   * Contacting a seller.
+   *
+   * THIS is the sign-in gate, and deliberately the only one on the buying side.
+   * Browsing, searching, opening a listing and the student tools all stay open
+   * — a wall in front of those would cost us the people who have not yet been
+   * given a reason to trust the app. Here the user has a reason, and it is also
+   * the only point where an account buys us something real: an anonymous lead
+   * cannot be deduplicated, so "unique leads" would otherwise be a number we
+   * invented rather than measured.
+   *
+   * The seller's phone number arrives as part of recording the lead — it is
+   * never in the feed payload, so numbers cannot be harvested without leaving
+   * an attributable trail.
+   */
+  async function contactSeller(l) {
+    if (!currentUser()) {
+      profile.open();
+      return;
+    }
+
+    try {
+      const [res] = await rpc('record_lead', { p_listing_id: l.id }) ?? [];
+      if (!res) throw new Error('Could not reach the seller just now.');
+
+      if (!res.whatsapp) {
+        alert(`${res.seller_name ?? 'This seller'} has not added a WhatsApp number yet.`);
+        return;
+      }
+
+      const text = encodeURIComponent(
+        `Hi${res.seller_name ? ` ${res.seller_name}` : ''}, `
+        + `is "${res.title ?? l.title}" still available? (via FindOffCampus)`,
+      );
+      /* Normalised here as well as on save: numbers stored before the profile
+         field existed, or edited straight in the database, would otherwise
+         build a wa.me link that WhatsApp rejects as invalid. */
+      const number = toInternational(res.whatsapp);
+      if (!number) {
+        alert('That seller’s number looks wrong. Please report this listing.');
+        return;
+      }
+
+      // Opened in a new tab rather than navigating away: coming "back" from
+      // WhatsApp on Android otherwise reloads the feed and loses their place.
+      window.open(`https://wa.me/${number}?text=${text}`, '_blank', 'noopener');
+    } catch (err) {
+      alert(err.message ?? 'Could not reach the seller just now.');
+    }
+  }
+
+  const grid = mountGrid(gridRoot, {
+    onOpen: openListing,
+    statusHost: document.getElementById('qcount'),
+  });
 
   /* --- search: instant, no debounce -----------------------------------
      The catalogue lives on the device, so there is nothing to wait for and
@@ -94,9 +145,22 @@ function boot() {
 
   // Identity. Completes a Google redirect if we are returning from one, then
   // loads the profile and tops up the daily credit grant.
-  const accountSheet = mountAccount(frame);
+  /* The account tab now opens a full profile page rather than a small sheet.
+     Signed OUT it still renders as the one-button card it always was — the
+     easy sign-in was worth keeping — and only becomes a page once there is
+     something to show. */
+  const profile = mountProfile(frame, { onOpenListing: openListing });
   document.querySelector('[data-tab="account"]')
-    ?.addEventListener('click', () => accountSheet.open());
+    ?.addEventListener('click', () => profile.open());
+
+  /* The heart in the tab bar.
+     Saved now lives on the profile page, which left this tab with nothing to
+     do. Rather than drop it and leave a sparse three-tab bar, it opens the
+     profile straight onto the Saved tab — a heart in a tab bar already means
+     "the things I kept" to everybody, and this makes it one tap instead of
+     two. */
+  document.querySelector('[data-tab="saved"]')
+    ?.addEventListener('click', () => profile.open('saved'));
 
   // The capture studio. Mounted with the app rather than lazily: a seller who
   // taps Sell and waits assumes it is broken.

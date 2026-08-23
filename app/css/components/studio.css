@@ -218,6 +218,57 @@
 
 .st-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 
+/* ---------------------------------------------------- category typeahead -- */
+
+.st-cat { position: relative; }
+
+/* Overlaid, not in flow. A suggestion list that pushed the rest of the form
+   down would move the Publish button under the seller's thumb mid-tap. */
+.st-cat-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  max-height: 232px;
+  overflow-y: auto;
+  border: var(--border-hairline);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.st-cat-list[hidden] { display: none; }
+
+.st-cat-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0 var(--s-3);
+  border: none;
+  border-bottom: var(--border-faint);
+  background: transparent;
+  color: var(--c-text);
+  font-size: var(--t-subhead);
+  text-align: left;
+}
+
+.st-cat-item:last-child { border-bottom: none; }
+.st-cat-item:active { background: var(--c-raised); }
+
+/* How many live listings already sit in that category — the number is the
+   argument for picking it rather than inventing a synonym. */
+.st-cat-item em {
+  font-style: normal;
+  font-size: var(--t-caption);
+  color: var(--c-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.st-cat-item.is-new { color: var(--c-gold); }
+
 .st-chip {
   height: 34px;
   min-height: 0;
