@@ -20,6 +20,7 @@ import { select } from '../core/supabase.js';
 import { callFunction } from './upload.js';
 import { isStudent, creditBalance, account } from '../core/auth.js';
 import { CONFIG } from '../core/config.js';
+import { saveWhatsapp as persistWhatsapp } from '../core/contact.js';
 import {
   suggestCategories,
   normalise as normaliseCategory,
@@ -45,6 +46,36 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
   ));
+}
+
+/**
+ * The last thing before Publish: can a buyer actually reach you?
+ *
+ * A listing by a seller with no WhatsApp number is worse than no listing — it
+ * takes a slot in the feed, spends credits, collects views, and every buyer who
+ * taps Message is told the seller cannot be contacted. The seller has no way of
+ * knowing any of that is happening.
+ *
+ * So it is asked for HERE, inline, at the moment it matters, rather than being
+ * a setting they might find later. Sending them to the profile page mid-upload
+ * would lose the draft.
+ */
+function contactWarning() {
+  const { profile } = account();
+  if (profile?.whatsapp) return '';
+
+  return `
+    <div class="st-warn" data-wa-warn>
+      <strong>Buyers cannot reach you yet</strong>
+      <p>Your listing needs a WhatsApp number, or the Message button on it will
+         tell buyers you have not added one. It takes a second.</p>
+      <div class="st-warn-row">
+        <input class="st-input" data-wa type="tel" inputmode="tel" maxlength="20"
+               placeholder="0801 234 5678" autocomplete="tel">
+        <button class="st-warn-save" data-wa-save type="button">Save</button>
+      </div>
+      <p class="st-warn-msg" data-wa-msg></p>
+    </div>`;
 }
 
 export function mountStudio(host) {
@@ -377,12 +408,42 @@ export function mountStudio(host) {
                placeholder="Asherifa" autocomplete="off">
       </label>
 
+      ${contactWarning()}
+
       <div class="st-row">
         <button class="st-ghost" data-go="describe">Back</button>
         <button class="st-primary" data-publish>Publish · ${costOf(draft.size)} cr</button>
       </div>
       <p class="st-error" data-err hidden></p>
     `;
+  }
+
+  /** Save the number without leaving the draft, and confirm it stuck. */
+  async function saveWhatsapp() {
+    const input = el.querySelector('[data-wa]');
+    const msg = el.querySelector('[data-wa-msg]');
+    if (!input || !msg) return;
+
+    msg.classList.remove('is-bad');
+    msg.textContent = 'Saving…';
+
+    try {
+      const { stored, display } = await persistWhatsapp(input.value);
+
+      /* Update the cached profile too, or the warning reappears on the next
+         render even though the number is saved. */
+      const { profile } = account();
+      if (profile) profile.whatsapp = stored;
+
+      const warn = el.querySelector('[data-wa-warn]');
+      if (warn) {
+        warn.classList.add('is-done');
+        warn.innerHTML = `<strong>Buyers can reach you on ${esc(display)}</strong>`;
+      }
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.classList.add('is-bad');
+    }
   }
 
   /**
@@ -745,6 +806,7 @@ export function mountStudio(host) {
       return go('details');
     }
 
+    if (e.target.closest('[data-wa-save]')) return saveWhatsapp();
     if (e.target.closest('[data-publish]')) return publish();
 
     if (e.target.closest('[data-again]')) {

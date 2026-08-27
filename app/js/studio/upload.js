@@ -13,21 +13,26 @@
  */
 
 import { CONFIG } from '../core/config.js';
-import { currentSession } from '../core/supabase.js';
+import { authHeaders } from '../core/supabase.js';
 import { insert, rpc, uploadObject } from '../core/supabase.js';
 import { tusUpload } from './tus.js';
 
 const FN_BASE = `${CONFIG.supabase.url}/functions/v1`;
 
 export async function callFunction(name, body) {
-  const session = currentSession();
-
+  /* Must go through authHeaders(), not currentSession(), so the token is
+     REFRESHED if it has expired. Reading the stored access token directly meant
+     every Edge Function call started returning
+     {"code":"UNAUTHORIZED_ASYMMETRIC_JWT","message":"Invalid JWT"} roughly an
+     hour after sign-in — the gateway rejecting a stale token before the
+     function ever ran. That broke listing uploads and spec extraction as well
+     as partner videos, and it looked like a server fault rather than an expired
+     session. */
   const res = await fetch(`${FN_BASE}/${name}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      apikey: CONFIG.supabase.anonKey,
-      Authorization: `Bearer ${session?.access_token ?? CONFIG.supabase.anonKey}`,
+      ...(await authHeaders()),
     },
     body: JSON.stringify(body),
   });

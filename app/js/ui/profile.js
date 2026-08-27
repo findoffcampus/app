@@ -20,8 +20,9 @@ import {
   onAccountChange, signInWithGoogle, leave, isStudent, creditBalance,
 } from '../core/auth.js';
 import { CONFIG } from '../core/config.js';
-import { rpc, update, currentUser } from '../core/supabase.js';
-import { toInternational, forDisplay } from '../core/phone.js';
+import { rpc } from '../core/supabase.js';
+import { forDisplay } from '../core/phone.js';
+import { saveWhatsapp as persistWhatsapp, currentWhatsapp } from '../core/contact.js';
 import { myListings, mySaved, lifecycleOf, totalsOf } from '../data/mine.js';
 import { resolveMedia } from '../core/media.js';
 
@@ -315,6 +316,14 @@ export function mountProfile(host, { onOpenListing } = {}) {
       relistPrices = Object.fromEntries(prices);
     } catch { /* the button just omits the price */ }
 
+    /* Read the number straight from the server rather than trusting the
+       profile cached at sign-in. If it was changed on another device — or if a
+       save silently failed — this is where that shows up. */
+    try {
+      const wa = await currentWhatsapp();
+      if (state.profile) state.profile.whatsapp = wa;
+    } catch { /* the cached value stands */ }
+
     if (!el.hidden) render();
   }
 
@@ -350,29 +359,22 @@ export function mountProfile(host, { onOpenListing } = {}) {
   async function saveWhatsapp() {
     const input = el.querySelector('[data-wa]');
     const msg = el.querySelector('[data-wa-msg]');
-    const raw = input?.value ?? '';
-
-    const intl = toInternational(raw);
-    if (!intl) {
-      msg.textContent = 'That does not look like a Nigerian mobile number.';
-      msg.classList.add('is-bad');
-      return;
-    }
+    if (!input || !msg) return;
 
     msg.classList.remove('is-bad');
     msg.textContent = 'Saving…';
 
     try {
-      /* Stored in international form, which is what wa.me needs. Normalising
-         on the way IN rather than on every use means there is one shape in the
-         database instead of however many ways people type it. */
-      await update('profiles', [`id=eq.${currentUser().id}`], { whatsapp: intl });
-      if (state.profile) state.profile.whatsapp = intl;
-      input.value = forDisplay(intl);
-      msg.textContent = 'Saved. Buyers can reach you now.';
+      /* Reads the number back from the server and shows THAT, so "saved" is a
+         fact the seller can see rather than a claim the app makes. */
+      const { stored, display } = await persistWhatsapp(input.value);
+
+      if (state.profile) state.profile.whatsapp = stored;
+      input.value = display;
+      msg.textContent = `Confirmed on the server: ${display}. Buyers can reach you.`;
       el.querySelector('.pf-contact')?.classList.remove('is-missing');
     } catch (err) {
-      msg.textContent = `Could not save — ${err.message}`;
+      msg.textContent = err.message;
       msg.classList.add('is-bad');
     }
   }

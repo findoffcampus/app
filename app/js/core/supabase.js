@@ -80,7 +80,13 @@ async function validToken() {
   }
 }
 
-async function authHeaders() {
+/* Exported because Edge Functions are called with plain fetch rather than
+   through `request()`, and they need the SAME refreshed token. `upload.js` used
+   to read `currentSession().access_token` directly, which meant every function
+   call — listing upload, spec extraction, partner video — started failing with
+   "Invalid JWT" about an hour after sign-in, when the stored token expired and
+   nothing refreshed it. */
+export async function authHeaders() {
   const token = await validToken();
   return {
     apikey: ANON,
@@ -234,11 +240,31 @@ export function insert(table, rows, { upsert = false, select: cols } = {}) {
   });
 }
 
-export function update(table, filters, patch) {
-  return request(`${table}?${filters.join('&')}`, {
+/**
+ * @param {string} table
+ * @param {string[]} filters PostgREST filter strings, e.g. ['id=eq.123']
+ * @param {object} patch
+ * @param {{select?: string}} [opts] columns to return; omit to return nothing
+ *
+ * DEFAULTS TO `return=minimal`, and that is the fix for a real bug.
+ *
+ * With `return=representation` PostgREST sends the updated row back as `*`.
+ * On a table with COLUMN-LEVEL grants that fails on the columns the caller was
+ * never granted — `profiles` is exactly such a table, narrowed in 0011 to keep
+ * `referred_by` off the public record. So saving a seller's WhatsApp number
+ * succeeded in the database and then failed on the way back, and the UI, quite
+ * reasonably, reported it as a failure to save.
+ *
+ * `insert()` already carries this warning in its own doc comment; `update()`
+ * simply never got the same treatment. Nothing in the app reads the returned
+ * row, so returning nothing is both correct and cheaper.
+ */
+export function update(table, filters, patch, { select: cols } = {}) {
+  const q = cols ? `&select=${cols}` : '';
+  return request(`${table}?${filters.join('&')}${q}`, {
     method: 'PATCH',
     body: patch,
-    headers: { Prefer: 'return=representation' },
+    headers: { Prefer: cols ? 'return=representation' : 'return=minimal' },
   });
 }
 

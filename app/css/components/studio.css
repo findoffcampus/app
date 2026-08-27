@@ -643,3 +643,49 @@
   color: var(--c-gold);
   flex: none;
 }
+
+/* ------------------------------------------------- contact warning ------ --
+   Shown immediately above Publish when the seller has no WhatsApp number. It
+   is amber rather than red because nothing has failed yet — this is the last
+   chance to prevent a listing that collects views and cannot convert one of
+   them. */
+
+.st-warn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  margin-bottom: var(--s-3);
+  border: var(--border-hairline);
+  border-left: 3px solid var(--c-warning);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.st-warn strong { font-size: var(--t-footnote); color: var(--c-warning); }
+.st-warn.is-done { border-left-color: var(--c-success); }
+.st-warn.is-done strong { color: var(--c-success); }
+
+.st-warn p {
+  font-size: var(--t-caption);
+  color: var(--c-text-muted);
+  line-height: 1.45;
+}
+
+.st-warn-row { display: flex; gap: var(--s-2); }
+.st-warn-row .st-input { flex: 1; min-width: 0; }
+
+.st-warn-save {
+  flex: none;
+  min-height: var(--tap-min);
+  padding: 0 var(--s-4);
+  border: var(--border-gold);
+  border-radius: var(--r-md);
+  background: var(--c-gold-wash);
+  color: var(--c-gold);
+  font-size: var(--t-footnote);
+  font-weight: var(--fw-semibold);
+}
+
+.st-warn-msg { font-size: var(--t-caption); color: var(--c-text-muted); min-height: 1em; }
+.st-warn-msg.is-bad { color: var(--c-danger); }

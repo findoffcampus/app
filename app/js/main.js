@@ -64,6 +64,19 @@ function boot() {
       const [res] = await rpc('record_lead', { p_listing_id: l.id }) ?? [];
       if (!res) throw new Error('Could not reach the seller just now.');
 
+      /* Two very different failures used to produce the same message.
+         `whatsapp` MISSING as a key means the deployed `record_lead` predates
+         migration 0020 and does not return a contact at all — that is our bug,
+         not the seller's, and blaming the seller for it sent us hunting the
+         wrong thing for an afternoon. `whatsapp` present but empty is the
+         genuine case. */
+      if (!('whatsapp' in res)) {
+        console.error('record_lead returned no contact column — apply migration 0020', res);
+        alert('Messaging is not set up correctly on our side. Please tell us — '
+            + 'this is our bug, not the seller’s.');
+        return;
+      }
+
       if (!res.whatsapp) {
         alert(`${res.seller_name ?? 'This seller'} has not added a WhatsApp number yet.`);
         return;

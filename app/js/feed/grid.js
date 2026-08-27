@@ -169,6 +169,26 @@ function tileHTML(l, size) {
   `;
 }
 
+/**
+ * Placeholder cards, shown until the first real page lands.
+ *
+ * Measured: median 6.5s to the first tile on a typical 3G connection. Six
+ * seconds of empty black is not "loading" to anybody — it is a broken app, and
+ * the person closes it. A skeleton does not make it faster; it makes the wait
+ * legible, which is the actual problem.
+ *
+ * It uses the SAME size cycle the real tiles use, so when they arrive they drop
+ * into the same shapes and nothing jumps. A skeleton that causes a layout shift
+ * when it resolves has traded one annoyance for a worse one.
+ */
+function skeletonHTML(count = 8) {
+  let html = '';
+  for (let i = 0; i < count; i += 1) {
+    html += `<div class="gskel s-${sizeFor(i)}" aria-hidden="true"></div>`;
+  }
+  return html;
+}
+
 export function mountGrid(root, { onOpen, statusHost = null } = {}) {
   let offset = 0;
   let loading = false;
@@ -271,6 +291,14 @@ export function mountGrid(root, { onOpen, statusHost = null } = {}) {
 
   /* ----------------------------------------------- the one live tile -- */
 
+  /* A tile is playable if it has media, whether it is a listing or a partner.
+     Playback used to test `tile._listing`, which partner cards do not have — so
+     the billboard rendered its cover frame and its button and never moved,
+     which reads as a broken card rather than an advert. Partner tiles stay OUT
+     of `_listing` deliberately: that property is what makes a tile openable in
+     the lightbox and countable as a listing view, and neither applies here. */
+  const mediaOf = (tile) => tile?._listing?.media ?? tile?._partnerMedia ?? null;
+
   function setLive(tile) {
     if (tile === liveTile) return;
 
@@ -283,7 +311,7 @@ export function mountGrid(root, { onOpen, statusHost = null } = {}) {
     // The head moves; nothing is created or destroyed. If the spotlight has
     // already moved on by the time this resolves, playIn returns null and the
     // later call has taken over the element anyway.
-    playIn(tile, tile._listing.media);
+    playIn(tile, mediaOf(tile));
   }
 
   /**
@@ -313,7 +341,7 @@ export function mountGrid(root, { onOpen, statusHost = null } = {}) {
     let bestDist = Infinity;
 
     geo.each((tile, top, bottom) => {
-      if (!tile._listing) return;
+      if (!mediaOf(tile)) return;
       if (bottom < 0 || top > box.height) return;
       const dist = Math.abs((top + bottom) / 2 - centre);
       if (dist < bestDist) { bestDist = dist; best = tile; }
@@ -344,7 +372,7 @@ export function mountGrid(root, { onOpen, statusHost = null } = {}) {
       heldTile = tile;
       setLive(null);                           // the head can only be in one place
       tile.classList.add('is-held');
-      playIn(tile, tile._listing.media);
+      playIn(tile, mediaOf(tile));
       if (navigator.vibrate) navigator.vibrate(8);
     }, HOLD_MS);
   }
@@ -433,7 +461,7 @@ export function mountGrid(root, { onOpen, statusHost = null } = {}) {
 
   root.addEventListener('pointerdown', (e) => {
     const tile = tileOf(e);
-    if (tile?._listing) beginHold(tile, e.clientX, e.clientY);
+    if (mediaOf(tile)) beginHold(tile, e.clientX, e.clientY);
   });
 
   root.addEventListener('pointermove', (e) => {
@@ -504,7 +532,13 @@ export function mountGrid(root, { onOpen, statusHost = null } = {}) {
     };
   })();
 
-  loadPartners();
+  /* Kept as a promise, not fired and forgotten.
+     The billboard slot falls at card 7, which is inside the FIRST page — so if
+     the rotation has not arrived by the time that page renders, `takePartner()`
+     returns null, the position silently becomes an ordinary listing, and the
+     partner never appears at all. That is exactly what happened: the RPC was
+     fine, the slot arithmetic was fine, and the render simply got there first. */
+  const partnersReady = loadPartners();
 
   /* --------------------------------------------------------- search -- */
 
@@ -587,6 +621,11 @@ export function mountGrid(root, { onOpen, statusHost = null } = {}) {
     const gen = generation;
     loading = true;
 
+    // Only while the grid is genuinely empty — never between pages, where the
+    // existing cards are already the best possible indication of progress.
+    const showingSkeleton = !tiles.length && !root.querySelector('.gskel');
+    if (showingSkeleton) root.insertAdjacentHTML('beforeend', skeletonHTML());
+
     try {
       let items;
       let nextOffset;
@@ -603,9 +642,16 @@ export function mountGrid(root, { onOpen, statusHost = null } = {}) {
         nextOffset = null;
       } else {
         ({ items, nextOffset } = await listListings({ offset, category }));
+
+        // The rotation must be in hand before the page is laid out, or the
+        // slot on this page is lost. Costs nothing after the first call: the
+        // promise is already settled.
+        await partnersReady;
       }
 
       if (gen !== generation) return;      // superseded while awaiting
+
+      root.querySelectorAll('.gskel').forEach((n) => n.remove());
 
       if (query) showStatus(items.length); else clearStatus();
 
@@ -641,6 +687,12 @@ export function mountGrid(root, { onOpen, statusHost = null } = {}) {
             const box = document.createElement('div');
             box.innerHTML = partnerCard(partner);
             const card = box.firstElementChild;
+            // Not `_listing`: that would make it openable and counted as a
+            // listing view. Just enough for the spotlight to play it.
+            card._partnerMedia = {
+              provider: partner.media_provider,
+              id: partner.media_id,
+            };
             frag.appendChild(card);
             partnerTiles.push([card, partner]);
           }
@@ -679,6 +731,7 @@ export function mountGrid(root, { onOpen, statusHost = null } = {}) {
       warmNearby();
       root.dispatchEvent(new Event('gridready'));
     } catch (err) {
+      root.querySelectorAll('.gskel').forEach((n) => n.remove());
       console.error('Grid failed to load:', err);
       if (!tiles.length) {
         root.insertAdjacentHTML('beforeend', '<p class="grid-end">Could not load listings.</p>');

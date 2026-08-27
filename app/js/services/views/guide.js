@@ -15,6 +15,7 @@
 
 import { h, on, esc, num } from '../../ui/dom.js';
 import { summary } from '../data.js';
+import { appLink } from '../../data/links.js';
 
 const SECTIONS = [
   {
@@ -135,8 +136,25 @@ export function guideView() {
           <div class="guide-body">
             ${s.body.map((p) => `<p>${esc(p)}</p>`).join('')}
           </div>
-        </section>
+</section>
       `).join('')}
+
+      <!-- START NEW VIDEO CTA -->
+      <section class="sv-card" style="margin-top: var(--s-5); display: flex; flex-direction: column; align-items: center; gap: var(--s-3); text-align: center; padding: var(--s-5); background: var(--c-raised); border: var(--border-hairline); border-radius: var(--r-xl);">
+        <div>
+          <h4 style="font-size: var(--t-callout); font-weight: var(--fw-bold); color: var(--c-text); margin-bottom: 4px;">Still not sure?</h4>
+          <p style="font-size: var(--t-footnote); color: var(--c-text-muted); line-height: 1.4;">Watch a quick video breakdown of how everything works.</p>
+        </div>
+        <!-- URL and label come from the app_links table, so a new walkthrough
+             is a row edit in the dashboard rather than a deploy. Hidden until
+             it resolves: a Watch button that goes nowhere is worse than no
+             button at all. -->
+        <a data-guide-video target="_blank" rel="noopener noreferrer" style="display: none; align-items: center; gap: var(--s-2); height: var(--tap-min, 44px); padding: 0 var(--s-5); border-radius: var(--r-pill); background: var(--c-gold); color: var(--c-text-on-gold); font-size: var(--t-footnote); font-weight: var(--fw-bold); text-decoration: none; transition: opacity 0.2s;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.8 8.001c.2 1.172.2 3.843.2 3.999s0 2.827-.2 3.999a2.91 2.91 0 0 1-2.046 2.072C17.752 18.536 12 18.536 12 18.536s-5.752 0-7.554-.465A2.91 2.91 0 0 1 2.4 16.001C2.2 14.829 2.2 12.158 2.2 12s0-2.827.2-3.999a2.91 2.91 0 0 1 2.046-2.072C6.248 5.464 12 5.464 12 5.464s5.752 0 7.554.465a2.91 2.91 0 0 1 2.046 2.072zm-11.4 7.6 6.4-3.6-6.4-3.6v7.2z"/></svg>
+          <span data-guide-video-label>Watch Video Guide</span>
+        </a>
+      </section>
+      <!-- END NEW VIDEO CTA -->
 
       <p class="guide-foot">
         Something here not matching what the app does? That is a bug — tell us.
@@ -173,5 +191,26 @@ export function guideView() {
     sec?.classList.toggle('is-open');
   });
 
-  return { el, dispose: off };
+  /* Fill the video button from `app_links`, or leave it hidden.
+     Async and non-blocking: the guide is readable the instant it opens, and
+     the button appears a moment later if there is one to show. */
+  let alive = true;
+  appLink('guide_video').then((link) => {
+    if (!alive || !link) return;
+    const a = el.querySelector('[data-guide-video]');
+    if (!a) return;
+    a.href = link.url;
+    const label = a.querySelector('[data-guide-video-label]');
+    if (label) label.textContent = link.label;
+    /* `hidden` would do nothing here: this anchor carries an inline
+       `display`, and an inline style beats the browser's own
+       `[hidden] { display: none }`. Setting display directly is the only
+       thing that actually works. */
+    a.style.display = 'inline-flex';
+  });
+
+  return {
+    el,
+    dispose() { alive = false; off(); },
+  };
 }
