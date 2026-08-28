@@ -12,6 +12,7 @@ import { createLightbox } from './feed/lightbox.js';
 import { releaseHead } from './feed/player.js';
 import { mountServicesShell } from './services/shell.js';
 import { mountProfile } from './ui/profile.js';
+import { mountSellerNudge } from './ui/seller-nudge.js';
 import { currentUser, rpc } from './core/supabase.js';
 import { toInternational } from './core/phone.js';
 import { initAuth, stashReferral } from './core/auth.js';
@@ -174,6 +175,13 @@ function boot() {
      two. */
   document.querySelector('[data-tab="saved"]')
     ?.addEventListener('click', () => profile.open('saved'));
+
+  /* The reminder for sellers nobody can contact. Above the grid rather than
+     inside it, so it does not take a card's place — and it removes itself the
+     moment a number is saved. */
+  mountSellerNudge(document.querySelector('.market'), {
+    onFix: () => profile.open('listings'),
+  });
 
   // The capture studio. Mounted with the app rather than lazily: a seller who
   // taps Sell and waits assumes it is broken.

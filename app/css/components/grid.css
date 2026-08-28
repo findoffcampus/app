@@ -830,3 +830,56 @@ body:has(.studio.is-open) .magic {
 @media (prefers-reduced-motion: reduce) {
   .gskel { animation: none; opacity: 0.8; }
 }
+
+/* ------------------------------------------------------------- nudge ---
+   The reminder for a seller whose listings have no contact number. Amber, not
+   red: nothing has broken, but something is being lost. It sits above the
+   chips so it cannot be mistaken for a listing, and it is dismissible because
+   a banner that cannot be dismissed is one people learn to stop reading. */
+
+.nudge {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  margin: var(--s-3) var(--s-3) 0;
+  padding: var(--s-3);
+  border: var(--border-hairline);
+  border-left: 3px solid var(--c-warning);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.nudge-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nudge-body strong { font-size: var(--t-footnote); color: var(--c-warning); }
+.nudge-body p { font-size: var(--t-caption); color: var(--c-text-muted); line-height: 1.45; }
+
+.nudge-actions { display: flex; align-items: center; gap: var(--s-2); flex: none; }
+
+.nudge-go {
+  min-height: 32px;
+  padding: 0 var(--s-3);
+  border: var(--border-gold);
+  border-radius: var(--r-pill);
+  background: var(--c-gold-wash);
+  color: var(--c-gold);
+  font-size: var(--t-caption);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+
+.nudge-x {
+  width: 26px; height: 26px;
+  min-height: 0; min-width: 0;
+  display: grid; place-items: center;
+  border: none;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--c-text-faint);
+  font-size: var(--t-caption);
+}
+
+@media (max-width: 380px) {
+  .nudge { flex-direction: column; }
+  .nudge-actions { align-self: stretch; justify-content: space-between; }
+}
